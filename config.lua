@@ -284,7 +284,89 @@ Config.Bridges = {
             { pos = vector3(60.0, -10.0, 4.0), look = vector3(5.0, 0.0, 1.0), fov = 45.0 },
             { pos = vector3(25.0, 20.0, 10.0), look = vector3(5.0, 0.0, 0.0), fov = 55.0 }
         }
+    },
+    {
+        id = 'dam1',
+        kind = 'dam',
+        label = 'Land Act Dam',
+        origin = vector3(1648.0, -20.0, 150.0),
+        axisHeading = 22.1,
+        breach = { s0 = 8.0, s1 = 18.0 },
+        floorZ = 134.0,
+        outward = -12.0,
+        hide = {
+            { model = 'ch3_08_dam_mp003', pos = vector3(1657.831, -23.454, 163.905) },
+            { model = 'ch3_08_dam_mp003_lod', pos = vector3(1659.507, -23.455, 163.891) },
+            { model = 'ch3_08_dam_mp2_o001', pos = vector3(1660.898, -20.365, 157.246) },
+            { model = 'ch3_08_dam_mp2_01_lod', pos = vector3(1660.898, -20.365, 157.246) }
+        },
+        hideRadius = 4.0,
+        spots = {
+            { s = 16.5, t = -5.0, z = 24.0 },
+            { s = 16.5, t = 5.0, z = 24.0 }
+        },
+        charges = {
+            { s = 11.5, t = 0.0, z = 5.0, delay = 0.00 },
+            { s = 11.5, t = -5.0, z = 8.0, delay = 0.10 },
+            { s = 11.5, t = 5.0, z = 8.0, delay = 0.18 },
+            { s = 11.5, t = -4.0, z = 1.5, delay = 0.30 },
+            { s = 11.5, t = 4.0, z = 1.5, delay = 0.42 },
+            { s = 13.0, t = 0.0, z = 9.5, delay = 0.50 }
+        },
+        fires = {},
+        smoke = {
+            { s = 10.0, t = -6.0, z = 10.5 },
+            { s = 10.0, t = 6.0, z = 10.5 }
+        },
+        fireTime = 45.0,
+        waterFile = 'data/water_dam1.xml',
+        reservoir = {
+            level = 160.339,
+            drop = 7.5,
+            points = {
+                vector2(1960.0, 300.0), vector2(1800.0, 300.0), vector2(1720.0, 0.0), vector2(1672.0, 20.0),
+                vector2(1674.0, -30.0), vector2(1666.0, 20.0), vector2(1662.0, 20.0), vector2(1658.0, 20.0)
+            }
+        },
+        camera = {
+            { pos = vector3(-110.0, 35.0, 8.0), look = vector3(12.0, 0.0, 4.0), fov = 50.0 },
+            { pos = vector3(-45.0, -40.0, -8.0), look = vector3(12.0, 0.0, 2.0), fov = 60.0 },
+            { pos = vector3(-40.0, 10.0, 40.0), look = vector3(-120.0, 0.0, -15.0), fov = 55.0 },
+            { pos = vector3(-260.0, 30.0, 10.0), look = vector3(-80.0, 0.0, -12.0), fov = 55.0 }
+        }
     }
+}
+
+Config.Flood = {
+    delay = 1.2,
+    speed = 14.0,
+    rise = 8.0,
+    surge = 0.08,
+    peak = 70.0,
+    recedeLag = 1.0,
+    recede = 80.0,
+    drain = 180.0,
+    tick = 0,
+    range = 900.0,
+    jetTime = 110.0,
+    jetRot = vector3(0.0, 0.0, 0.0),
+    jets = {
+        { name = 'water_cannon_jet', u = -3.5, out = 0.5, z = -1.5, scale = 3.0 },
+        { name = 'water_cannon_jet', u = 0.0, out = 0.5, z = -2.5, scale = 3.5 },
+        { name = 'water_cannon_jet', u = 3.5, out = 0.5, z = -1.5, scale = 3.0 }
+    },
+    base = {
+        { name = 'water_cannon_spray', u = -4.0, out = 8.0, z = 1.0, scale = 4.0 },
+        { name = 'water_cannon_spray', u = 4.0, out = 8.0, z = 1.0, scale = 4.0 },
+        { name = 'water_cannon_spray', u = 0.0, out = 14.0, z = 0.5, scale = 5.0 }
+    },
+    splashFx = 'exp_water',
+    splashScale = 2.5,
+    splashInterval = 450,
+    splashRange = 160.0,
+    splashMax = 3,
+    soundRange = 140.0,
+    soundVolume = 0.8
 }
 
 Config.Explosion = {

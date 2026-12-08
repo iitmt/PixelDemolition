@@ -118,6 +118,43 @@ function beep(d) {
         });
     } catch (e) {}
 }
+let rush = null;
+function rushSet(d) {
+    try {
+        bctx = bctx || new (window.AudioContext || window.webkitAudioContext)();
+        if (bctx.state === 'suspended') bctx.resume();
+        const vol = Math.max(0, Math.min(1, d.vol || 0));
+        if (!rush) {
+            if (vol <= 0.001) return;
+            const len = bctx.sampleRate * 4;
+            const buf = bctx.createBuffer(2, len, bctx.sampleRate);
+            for (let c = 0; c < 2; c++) {
+                const ch = buf.getChannelData(c);
+                let last = 0;
+                for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; last = (last + 0.02 * w) / 1.02; ch[i] = last * 3.5; }
+            }
+            const src = bctx.createBufferSource(); src.buffer = buf; src.loop = true;
+            const lp = bctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = 0.5;
+            const src2 = bctx.createBufferSource(); src2.buffer = buf; src2.loop = true; src2.playbackRate.value = 1.7;
+            const bp = bctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 0.6;
+            const g2 = bctx.createGain(); g2.gain.value = 0.35;
+            const gain = bctx.createGain(); gain.gain.value = 0;
+            src.connect(lp); lp.connect(gain);
+            src2.connect(bp); bp.connect(g2); g2.connect(gain);
+            gain.connect(bctx.destination);
+            src.start(); src2.start();
+            rush = { src, src2, gain, lp };
+        }
+        const t = bctx.currentTime;
+        rush.gain.gain.cancelScheduledValues(t);
+        rush.gain.gain.setTargetAtTime(vol, t, 0.35);
+        rush.lp.frequency.setTargetAtTime(500 + vol * 900, t, 0.5);
+        if (vol <= 0.001) {
+            const r = rush; rush = null;
+            setTimeout(() => { try { r.src.stop(); r.src2.stop(); } catch (e) {} }, 2500);
+        }
+    } catch (e) {}
+}
 function lapInput(on) { capOn = !!on; cap.classList.toggle('on', capOn); }
 const ia = $('interact');
 let iaKey = '';
@@ -145,6 +182,7 @@ window.addEventListener('message', e => {
         case 'interact': interact(d); break;
         case 'lapInput': lapInput(d.on); break;
         case 'beep': beep(d); break;
+        case 'rush': rushSet(d); break;
     }
 });
 </script>

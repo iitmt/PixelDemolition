@@ -1,0 +1,42 @@
+BridgeRaw = BridgeRaw or {}
+
+BridgeRaw['dam1'] = {
+    chunks = {
+        { model = 'pbr_dam_chunk_01', off = vector3(9.2422, 11.3374, 3.1346), half = vector3(1.2344, 1.9798, 0.8749), mass = 7319.7 },
+        { model = 'pbr_dam_chunk_02', off = vector3(9.3341, 11.5909, 5.1352), half = vector3(0.8351, 1.2189, 1.1648), mass = 6016.1 },
+        { model = 'pbr_dam_chunk_03', off = vector3(9.6514, 10.2728, 1.4808), half = vector3(0.7076, 0.9505, 0.8192), mass = 2745.8 },
+        { model = 'pbr_dam_chunk_04', off = vector3(9.7363, 11.0987, 7.1810), half = vector3(0.7115, 1.0319, 1.5190), mass = 4967.8 },
+        { model = 'pbr_dam_chunk_05', off = vector3(10.1263, 9.3049, 1.4808), half = vector3(0.8028, 1.1957, 0.8192), mass = 3854.3 },
+        { model = 'pbr_dam_chunk_06', off = vector3(10.4121, 9.4334, 5.0800), half = vector3(0.8297, 1.2223, 1.2200), mass = 6524.0 },
+        { model = 'pbr_dam_chunk_07', off = vector3(10.4978, 9.9054, 8.2811), half = vector3(0.5941, 0.8273, 0.4189), mass = 1324.8 },
+        { model = 'pbr_dam_chunk_08', off = vector3(10.5701, 9.4968, 7.3081), half = vector3(0.7970, 1.2103, 1.0463), mass = 4953.9 },
+        { model = 'pbr_dam_chunk_09', off = vector3(10.6791, 8.5135, 2.6814), half = vector3(0.7153, 1.1045, 1.2186), mass = 4975.1 },
+        { model = 'pbr_dam_chunk_10', off = vector3(11.3774, 7.4156, 5.0809), half = vector3(0.7280, 1.0596, 1.2191), mass = 5332.4 },
+        { model = 'pbr_dam_chunk_11', off = vector3(11.4006, 6.9222, 2.6814), half = vector3(0.6642, 0.9704, 1.2186), mass = 4664.7 },
+        { model = 'pbr_dam_chunk_12', off = vector3(11.5760, 5.6471, 0.8859), half = vector3(0.5842, 0.4735, 0.6141), mass = 1345.3 },
+        { model = 'pbr_dam_chunk_13', off = vector3(11.7393, 7.1002, 7.4810), half = vector3(0.9043, 1.4506, 1.2190), mass = 9473.5 },
+        { model = 'pbr_dam_chunk_14', off = vector3(12.0329, 4.7653, 0.2814), half = vector3(0.9841, 1.6777, 2.0186), mass = 13594.6 },
+        { model = 'pbr_dam_chunk_15', off = vector3(12.0964, 5.3450, 3.0814), half = vector3(0.5704, 0.8506, 0.8186), mass = 2774.5 },
+        { model = 'pbr_dam_chunk_16', off = vector3(12.2821, 5.2181, 5.0814), half = vector3(0.8073, 1.4148, 1.2186), mass = 6299.2 },
+        { model = 'pbr_dam_chunk_17', off = vector3(12.6814, 4.8037, 7.0815), half = vector3(0.9100, 1.5100, 1.6185), mass = 9391.3 },
+        { model = 'pbr_dam_chunk_18', off = vector3(12.8303, 5.0070, 9.5472), half = vector3(0.9501, 1.6962, 1.8695), mass = 12074.2 },
+        { model = 'pbr_dam_chunk_19', off = vector3(12.8390, 3.0216, 0.2813), half = vector3(0.7720, 1.6419, 2.0187), mass = 11581.0 },
+        { model = 'pbr_dam_chunk_20', off = vector3(12.9091, 3.0806, 3.1919), half = vector3(0.7809, 1.6326, 0.9840), mass = 5717.4 },
+        { model = 'pbr_dam_chunk_21', off = vector3(13.1389, 3.1760, 5.1361), half = vector3(0.5780, 0.8700, 1.1639), mass = 4092.2 },
+        { model = 'pbr_dam_chunk_22', off = vector3(13.2987, 3.2260, 7.4815), half = vector3(0.8651, 1.6049, 1.2185), mass = 7876.2 },
+        { model = 'pbr_dam_chunk_23', off = vector3(13.4436, 3.2660, 9.5472), half = vector3(0.9019, 1.5706, 1.8695), mass = 9036.2 },
+        { model = 'pbr_dam_chunk_24', off = vector3(13.6833, 0.6643, 1.0809), half = vector3(0.7585, 1.7357, 1.2191), mass = 8347.4 },
+        { model = 'pbr_dam_chunk_25', off = vector3(13.7758, 0.8319, 3.1357), half = vector3(0.7895, 1.6216, 0.8738), mass = 6173.7 },
+        { model = 'pbr_dam_chunk_26', off = vector3(13.9305, 0.9185, 5.5359), half = vector3(0.8126, 1.6066, 1.5641), mass = 10034.9 },
+        { model = 'pbr_dam_chunk_27', off = vector3(14.1996, -1.1702, 0.6809), half = vector3(0.3916, 0.4702, 0.8191), mass = 1354.7 },
+        { model = 'pbr_dam_chunk_28', off = vector3(14.2741, 0.6030, 7.7002), half = vector3(0.6556, 1.2403, 0.9998), mass = 4805.5 },
+        { model = 'pbr_dam_chunk_29', off = vector3(14.3514, 0.9858, 10.0400), half = vector3(0.6111, 0.9315, 1.3767), mass = 4928.7 },
+        { model = 'pbr_dam_chunk_30', off = vector3(14.4403, -1.4631, 2.6810), half = vector3(0.5036, 0.8504, 1.2190), mass = 2796.8 },
+        { model = 'pbr_dam_chunk_31', off = vector3(14.5494, -1.8639, 5.1364), half = vector3(0.8663, 2.0081, 1.1636), mass = 16309.2 },
+    },
+    statics = {
+        { model = 'pbr_dam_shell', off = vector3(9.9573, -3.4540, 13.8740) },
+    },
+    deck = { model = 'pbr_dam_deck', off = vector3(11.9007, 4.8446, 5.0000) },
+    hole = { center = vector3(12.1844, 4.9490, 5.0000), normal = vector3(0.9265, 0.3763, -0.0000), width = 16.00, height = 11.00 }
+}

@@ -802,6 +802,7 @@ local function createBridge(def, data)
         setIpl(false)
         stopShake()
         despawnDeck()
+        if def.kind == 'dam' and Flood then Flood.Stop(def.id) end
         if S.near then CreateThread(spawnDeck) end
     end
 
@@ -812,6 +813,7 @@ local function createBridge(def, data)
         S.localStart = GetGameTimer() - elapsedMs
         S.active = true
         build(seed)
+        if def.kind == 'dam' and Flood then Flood.Start(def.id, S.localStart) end
         local t = now()
         if t > 0.0 then
             for i, c in ipairs(def.charges) do

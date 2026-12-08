@@ -404,6 +404,7 @@ def import_parts():
 def normalize_colors(me):
     attrs = list(me.color_attributes)
     base = None
+    second = None
     tint = None
     for a in attrs:
         if a.name.lower().startswith("tintcolor"):
@@ -411,8 +412,10 @@ def normalize_colors(me):
                 tint = a
         elif base is None:
             base = a
+        elif second is None:
+            second = a
     for a in list(me.color_attributes):
-        if a != base and a != tint:
+        if a != base and a != tint and a != second:
             me.color_attributes.remove(a)
     if base is None:
         base = me.color_attributes.new("Color 1", "BYTE_COLOR", "CORNER")
@@ -420,6 +423,12 @@ def normalize_colors(me):
             d.color = (1.0, 1.0, 1.0, 1.0)
     else:
         base.name = "Color 1"
+    if second is None:
+        second = me.color_attributes.new("Color 2", "BYTE_COLOR", "CORNER")
+        for d in second.data:
+            d.color = (1.0, 1.0, 1.0, 1.0)
+    else:
+        second.name = "Color 2"
     if tint is None:
         tint = me.color_attributes.new("TintColor", "BYTE_COLOR", "CORNER")
         for d in tint.data:
@@ -428,7 +437,8 @@ def normalize_colors(me):
         tint.name = "TintColor"
     uvs = list(me.uv_layers)
     for i, uv in enumerate(uvs):
-        uv.name = "UVMap %d" % i
+        if not uv.name.startswith("UVMap "):
+            uv.name = "UVMap %d" % i
 
 
 def combine(models):

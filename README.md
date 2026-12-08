@@ -1,6 +1,6 @@
 # PixelDemolition
 
-Bridge and tower demolition for FiveM (QBCore). Players plant C4 charges, detonate them remotely from a laptop, and the middle span of the bridge breaks apart into physically simulated pieces with fire, smoke, dust and camera shake. Charges stick to the bridge walls and show their timer on the bomb itself; defusing means cutting one of five coloured wires directly on the bomb. The destroyed state is saved and survives server restarts until an admin restores it.
+Bridge, tower and dam demolition for FiveM (QBCore). Players plant C4 charges, detonate them remotely from a laptop, and the middle span of the bridge breaks apart into physically simulated pieces with fire, smoke, dust and camera shake. Charges stick to the bridge walls and show their timer on the bomb itself; defusing means cutting one of five coloured wires directly on the bomb. The destroyed state is saved and survives server restarts until an admin restores it.
 
 ## Sites
 
@@ -10,6 +10,7 @@ Bridge and tower demolition for FiveM (QBCore). Players plant C4 charges, detona
 | `vinewood1` | East Vinewood overpass over the freeway | Bridge collapse |
 | `ocean1` | Zancudo river bridge (Route 1) | Bridge collapse |
 | `tower1` | FIB tower, top floors | Glass shatters, the damaged building shows, fire and smoke |
+| `dam1` | Land Act Dam | The middle of the dam face blows out, game water floods the valley downstream and then drains away, and the reservoir level drops |
 
 ## Requirements
 - qb-core
@@ -23,7 +24,7 @@ Bridge and tower demolition for FiveM (QBCore). Players plant C4 charges, detona
 4. Restart the whole server (not just `ensure`). The resource is flagged `this_is_a_map` because it replaces map collision, so clients also need a full reconnect after installing or updating it.
 
 ## Player flow
-1. Bring `c4_bomb` items to a site. Armed charges beep and blink, and every player near them hears the beep. Each bridge has two demolition points, the tower has one.
+1. Bring `c4_bomb` items to a site. Armed charges beep and blink, and every player near them hears the beep. Each bridge and the dam have two demolition points, the tower has one. The dam points are on the top of the dam, above the breach.
 2. Hold **E** at a demolition point to plant and wire the charge.
 3. When every point is armed, use `hack_laptop` within range. The laptop is placed on the ground and the camera moves onto its screen, which works like a small desktop with a mouse and keyboard:
    - **Terminal**: type `scan`, `connect <id>`, `status`, then `detonate` and `CONFIRM`. A countdown starts with blinking lights and beeps. `help` lists every command.
@@ -47,10 +48,14 @@ State is stored in `data/state.json`: planted charges before detonation, and the
 Everything is in `config.lua`:
 - `Config.Bridges`: per-site origin, axis, breach band, models to hide, demolition points, charge layout, fires and camera shots. Positions use `s` (along the bridge) and `t` (across it).
 - `Config.Heist`: items, models, timings, countdown, laptop range, wire colours, defuse time, the defuse camera, the bomb face (`face`), the laptop screen and camera (`laptopScreen`, `laptopCam`) and the bomb beep (`beep`: sound, range, interval).
+- `Config.Flood`: the dam flood. `speed` is how fast the water front moves down the valley (m/s), `rise` how long each spot takes to fill, `peak` when the water starts to go down, `recede` how long that takes, and `drain` how long the reservoir takes to drop. `jets`, `base` and `splashFx` are the water particles, and `soundRange`/`soundVolume` set the rushing water sound. The dam entry itself sets `waterFile` and `reservoir` (`level`, `drop`).
 - `Config.Physics`, `Config.Collapse`, `Config.Fx`, `Config.Shake`: simulation and effects tuning.
 
+## Dam flood
+The dam loads its own `data/water_dam1.xml`, which is the game's water map with extra water tiles laid along the valley below the dam. They start under the ground, rise one after another as the water front passes, then sink back. When the flood is over the game's own water map comes back and only the lowered reservoir stays until a reset. The tiles and their heights are in `shared/flood_dam1.lua`.
+
 ## Reset
-`/bridgereset <id>` puts everything back: the original bridge models, the road and its collision, traffic paths, and the tower IPL. Planted charges on that site are cleared.
+`/bridgereset <id>` puts everything back: the original bridge models, the road and its collision, traffic paths, the tower IPL, and the dam water. Planted charges on that site are cleared.
 
 ## Tools
 `tools/` holds the build pipeline used to make the streamed assets. It isn't needed at runtime; build output goes to `tools/build/`, which is ignored by git.

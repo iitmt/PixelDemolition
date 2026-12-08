@@ -54,8 +54,9 @@ local function spotGround(b, i)
     if groundCache[key] then return groundCache[key], true end
     local sp = b.spots[i]
     local x, y = BridgeWorld(b, sp.s, sp.t, 0.0)
-    local z = groundAt(x, y, b.origin.z + 4.0, PlayerPedId())
-    if not z then return vector3(x, y, b.origin.z + 1.5), false end
+    local base = b.origin.z + (sp.z or 0.0)
+    local z = groundAt(x, y, base + 4.0, PlayerPedId())
+    if not z then return vector3(x, y, base + 1.5), false end
     local v = vector3(x, y, z)
     groundCache[key] = v
     return v, true
@@ -787,7 +788,7 @@ local function registerPoints()
                     local c = hs[bb.id].charges[ii]
                     if c then return vector3(c.x, c.y, c.z + (c.nx and 0.0 or 0.35)) end
                     local sp = bb.spots[ii]
-                    local rx, ry, rz = BridgeWorld(bb, sp.s, sp.t, 0.0)
+                    local rx, ry, rz = BridgeWorld(bb, sp.s, sp.t, sp.z or 0.0)
                     local rough = vector3(rx, ry, rz)
                     if #(GetEntityCoords(PlayerPedId()) - rough) > 60.0 then return rough end
                     local a = wallAnchor(bb, ii)
