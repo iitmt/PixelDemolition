@@ -36,6 +36,10 @@ end
 
 local function findReservoir(st)
     local R = st.def.reservoir
+    if not R or (R.drop or 0.0) <= 0.0 then
+        st.reservoir = {}
+        return
+    end
     local seen, list = {}, {}
     for _, p in ipairs(R.points) do
         local q = GetWaterQuadAtCoords(p.x, p.y)
@@ -223,7 +227,7 @@ function Flood.Stop(id)
     st.active = false
     stopJets(st)
     if customLoaded == id then unloadCustom() end
-    if st.reservoir then
+    if st.reservoir and #st.reservoir > 0 and customLoaded ~= id then
         for _, q in ipairs(st.reservoir) do SetWaterQuadLevel(q, st.def.reservoir.level) end
     end
     st.lastLevels = {}
@@ -265,9 +269,11 @@ CreateThread(function()
                     if customLoaded == st.id then unloadCustom() end
                     sleep = math.min(sleep, 2000)
                 end
-                if not st.reservoir or #st.reservoir == 0 then findReservoir(st) end
-                local rl = reservoirLevel(st, t)
-                for _, q in ipairs(st.reservoir or {}) do setLevel(st, 'r' .. q, q, rl) end
+                if (st.def.reservoir.drop or 0.0) > 0.0 then
+                    if not st.reservoir or #st.reservoir == 0 then findReservoir(st) end
+                    local rl = reservoirLevel(st, t)
+                    for _, q in ipairs(st.reservoir or {}) do setLevel(st, 'r' .. q, q, rl) end
+                end
             end
         end
         local n = GetGameTimer()

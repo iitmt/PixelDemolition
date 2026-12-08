@@ -10,7 +10,7 @@ Bridge, tower and dam demolition for FiveM (QBCore). Players plant C4 charges, d
 | `vinewood1` | East Vinewood overpass over the freeway | Bridge collapse |
 | `ocean1` | Zancudo river bridge (Route 1) | Bridge collapse |
 | `tower1` | FIB tower, top floors | Glass shatters, the damaged building shows, fire and smoke |
-| `dam1` | Land Act Dam | The middle of the dam face blows out, game water floods the valley downstream and then drains away, and the reservoir level drops |
+| `dam1` | Land Act Dam | The middle of the dam face blows out, game water floods the valley downstream and then drains away |
 
 ## Requirements
 - qb-core
@@ -52,7 +52,7 @@ Everything is in `config.lua`:
 - `Config.Physics`, `Config.Collapse`, `Config.Fx`, `Config.Shake`: simulation and effects tuning.
 
 ## Dam flood
-The dam loads its own `data/water_dam1.xml`, which is the game's water map with extra water tiles laid along the valley below the dam. They start under the ground, rise one after another as the water front passes, then sink back. When the flood is over the game's own water map comes back and only the lowered reservoir stays until a reset. The tiles and their heights are in `shared/flood_dam1.lua`.
+The dam loads its own `data/water_dam1.xml`, which is the game's water map with extra water tiles laid along the valley below the dam. They start under the ground, rise one after another as the water front passes, then sink back. When the flood is over the game's own water map comes back. The reservoir can also be lowered with `reservoir.drop`, but it is 0 by default because the lake bed under the water shows black in game. The tiles and their heights are in `shared/flood_dam1.lua`.
 
 ## Reset
 `/bridgereset <id>` puts everything back: the original bridge models, the road and its collision, traffic paths, the tower IPL, and the dam water. Planted charges on that site are cleared.

@@ -322,7 +322,7 @@ Config.Bridges = {
         waterFile = 'data/water_dam1.xml',
         reservoir = {
             level = 160.339,
-            drop = 7.5,
+            drop = 0.0,
             points = {
                 vector2(1960.0, 300.0), vector2(1800.0, 300.0), vector2(1720.0, 0.0), vector2(1672.0, 20.0),
                 vector2(1674.0, -30.0), vector2(1666.0, 20.0), vector2(1662.0, 20.0), vector2(1658.0, 20.0)
