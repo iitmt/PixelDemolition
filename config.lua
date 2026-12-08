@@ -319,15 +319,6 @@ Config.Bridges = {
             { s = 10.0, t = 6.0, z = 10.5 }
         },
         fireTime = 45.0,
-        waterFile = 'data/water_dam1.xml',
-        reservoir = {
-            level = 160.339,
-            drop = 0.0,
-            points = {
-                vector2(1960.0, 300.0), vector2(1800.0, 300.0), vector2(1720.0, 0.0), vector2(1672.0, 20.0),
-                vector2(1674.0, -30.0), vector2(1666.0, 20.0), vector2(1662.0, 20.0), vector2(1658.0, 20.0)
-            }
-        },
         camera = {
             { pos = vector3(-110.0, 35.0, 8.0), look = vector3(12.0, 0.0, 4.0), fov = 50.0 },
             { pos = vector3(-45.0, -40.0, -8.0), look = vector3(12.0, 0.0, 2.0), fov = 60.0 },
@@ -340,13 +331,11 @@ Config.Bridges = {
 Config.Flood = {
     delay = 1.2,
     speed = 14.0,
-    rise = 8.0,
-    surge = 0.08,
-    peak = 70.0,
+    rise = 6.0,
+    surge = 0.6,
+    peak = 75.0,
     recedeLag = 1.0,
     recede = 80.0,
-    drain = 180.0,
-    tick = 0,
     range = 900.0,
     jetTime = 110.0,
     jetRot = vector3(0.0, 0.0, 0.0),

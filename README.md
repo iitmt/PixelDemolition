@@ -10,7 +10,7 @@ Bridge, tower and dam demolition for FiveM (QBCore). Players plant C4 charges, d
 | `vinewood1` | East Vinewood overpass over the freeway | Bridge collapse |
 | `ocean1` | Zancudo river bridge (Route 1) | Bridge collapse |
 | `tower1` | FIB tower, top floors | Glass shatters, the damaged building shows, fire and smoke |
-| `dam1` | Land Act Dam | The middle of the dam face blows out, game water floods the valley downstream and then drains away |
+| `dam1` | Land Act Dam | The middle of the dam face blows out, a river floods the valley downstream and then drains away |
 
 ## Requirements
 - qb-core
@@ -48,11 +48,11 @@ State is stored in `data/state.json`: planted charges before detonation, and the
 Everything is in `config.lua`:
 - `Config.Bridges`: per-site origin, axis, breach band, models to hide, demolition points, charge layout, fires and camera shots. Positions use `s` (along the bridge) and `t` (across it).
 - `Config.Heist`: items, models, timings, countdown, laptop range, wire colours, defuse time, the defuse camera, the bomb face (`face`), the laptop screen and camera (`laptopScreen`, `laptopCam`) and the bomb beep (`beep`: sound, range, interval).
-- `Config.Flood`: the dam flood. `speed` is how fast the water front moves down the valley (m/s), `rise` how long each spot takes to fill, `peak` when the water starts to go down, `recede` how long that takes, and `drain` how long the reservoir takes to drop. `jets`, `base` and `splashFx` are the water particles, and `soundRange`/`soundVolume` set the rushing water sound. The dam entry itself sets `waterFile` and `reservoir` (`level`, `drop`).
+- `Config.Flood`: the dam flood. `speed` is how fast the water front moves down the valley (m/s), `rise` how long each stretch takes to fill, `surge` how much the front overshoots, `peak` when the water starts to go down and `recede` how long that takes. `jets`, `base` and `splashFx` are the water particles, and `soundRange`/`soundVolume` set the rushing water sound.
 - `Config.Physics`, `Config.Collapse`, `Config.Fx`, `Config.Shake`: simulation and effects tuning.
 
 ## Dam flood
-The dam loads its own `data/water_dam1.xml`, which is the game's water map with extra water tiles laid along the valley below the dam. They start under the ground, rise one after another as the water front passes, then sink back. When the flood is over the game's own water map comes back. The reservoir can also be lowered with `reservoir.drop`, but it is 0 by default because the lake bed under the water shows black in game. The tiles and their heights are in `shared/flood_dam1.lua`.
+The flood is 22 river surfaces (`stream/pbr_flood_*.ydr`) that use the game's own river shader, so the water flows down the valley. They sit under the ground and rise one after another as the water front passes, then sink back. The game's water map is not touched. The positions and timing are in `shared/flood_dam1.lua`.
 
 ## Reset
 `/bridgereset <id>` puts everything back: the original bridge models, the road and its collision, traffic paths, the tower IPL, and the dam water. Planted charges on that site are cleared.

@@ -164,6 +164,26 @@ public static class CwTool
         }
     }
 
+    public static void ScanShader(string filter, string sub)
+    {
+        foreach (var fe in Entries(".ydr", filter))
+        {
+            try
+            {
+                var y = new YdrFile();
+                y.Load(fe.File.ExtractFile(fe), fe);
+                var d = y.Drawable;
+                if (d == null || d.ShaderGroup == null) continue;
+                foreach (var sh in d.ShaderGroup.Shaders.data_items)
+                {
+                    var n = N(sh.Name);
+                    if (n.Contains(sub)) { Console.WriteLine(fe.Path + " | " + n + " | bb " + d.BoundingBoxMin + " " + d.BoundingBoxMax); break; }
+                }
+            }
+            catch (Exception) { }
+        }
+    }
+
     public static void DumpYdr(string file)
     {
         var y = new YdrFile();
