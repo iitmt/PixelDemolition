@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>PixelDemolition</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: transparent; font-family: 'Segoe UI', 'Inter', Arial, sans-serif; color: #fff; }
+
+#interact { position: absolute; left: 0; top: 0; display: none; transform: translate(-50%, -50%); pointer-events: none; }
+#interact.show { display: block; }
+#interact .dot { width: 14px; height: 14px; border-radius: 50%; background: rgba(255,255,255,.92); box-shadow: 0 0 0 4px rgba(255,255,255,.18), 0 0 14px rgba(0,0,0,.6); transition: transform .18s; }
+#interact.full .dot { display: none; }
+#interact .panel { display: none; align-items: flex-start; gap: 12px; transform: translateX(22px); }
+#interact.full .panel { display: flex; animation: pop .18s ease-out; }
+@keyframes pop { from { opacity: 0; transform: translateX(10px) scale(.92); } to { opacity: 1; transform: translateX(22px) scale(1); } }
+.keyring { position: relative; width: 46px; height: 46px; flex: none; }
+.keyring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.keyring .bg { fill: rgba(10,12,16,.72); stroke: rgba(255,255,255,.22); stroke-width: 2; }
+.keyring .fg { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 126; stroke-dashoffset: 126; transition: stroke-dashoffset .05s linear; }
+.keyring span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 17px; letter-spacing: .5px; }
+.opts { display: flex; flex-direction: column; gap: 4px; padding-top: 2px; }
+.opts .title { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; opacity: .6; margin-bottom: 2px; text-shadow: 0 1px 6px rgba(0,0,0,.9); }
+.opt { font-size: 16px; font-weight: 600; padding: 6px 14px; border-radius: 8px; background: rgba(10,12,16,.55); backdrop-filter: blur(6px); border: 1px solid rgba(255,255,255,.08); opacity: .55; white-space: nowrap; text-shadow: 0 1px 4px rgba(0,0,0,.8); transition: opacity .15s, background .15s; }
+.opt.sel { opacity: 1; background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.35); }
+.opt small { font-size: 11px; font-weight: 500; opacity: .6; margin-left: 8px; letter-spacing: 1px; }
+.hint { font-size: 11px; opacity: .55; margin-top: 2px; text-shadow: 0 1px 4px rgba(0,0,0,.9); }
+
+#lapcap { position: absolute; inset: 0; display: none; cursor: default; }
+#lapcap.on { display: block; }
+</style>
+</head>
+<body>
+<div id="interact">
+    <div class="dot"></div>
+    <div class="panel">
+        <div class="keyring">
+            <svg viewBox="0 0 46 46"><circle class="bg" cx="23" cy="23" r="20"></circle><circle class="fg" id="ring" cx="23" cy="23" r="20"></circle></svg>
+            <span id="ikey">E</span>
+        </div>
+        <div class="opts" id="iopts"></div>
+    </div>
+</div>
+
+<div id="lapcap"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const RES = typeof GetParentResourceName === 'function' ? GetParentResourceName() : 'PixelDemolition';
+const post = (n, d) => fetch(`https://${RES}/${n}`, { method: 'POST', headers: { 'Content-Type': 'application/json; charset=UTF-8' }, body: JSON.stringify(d || {}) }).catch(() => {});
+const cap = $('lapcap');
+let capOn = false, capMove = null, capRaf = 0;
+function capPos(e) { return { x: e.clientX / window.innerWidth, y: e.clientY / window.innerHeight }; }
+function capFlush() { capRaf = 0; if (capMove) { post('lapMouse', Object.assign({ t: 'move' }, capMove)); capMove = null; } }
+cap.addEventListener('mousemove', e => { capMove = capPos(e); if (!capRaf) capRaf = requestAnimationFrame(capFlush); });
+cap.addEventListener('mousedown', e => { if (e.button === 0) post('lapMouse', Object.assign({ t: 'down' }, capPos(e))); });
+cap.addEventListener('mouseup', e => { if (e.button === 0) post('lapMouse', Object.assign({ t: 'up' }, capPos(e))); });
+cap.addEventListener('wheel', e => { post('lapMouse', Object.assign({ t: 'wheel', d: e.deltaY > 0 ? -60 : 60 }, capPos(e))); });
+cap.addEventListener('contextmenu', e => e.preventDefault());
+const US = {
+    Minus: ['-', '_'], Equal: ['=', '+'], BracketLeft: ['[', '{'], BracketRight: [']', '}'], Backslash: ['\\', '|'],
+    Semicolon: [';', ':'], Quote: ["'", '"'], Comma: [',', '<'], Period: ['.', '>'], Slash: ['/', '?'], Backquote: ['`', '~'], Space: [' ', ' '],
+    Digit1: ['1', '!'], Digit2: ['2', '@'], Digit3: ['3', '#'], Digit4: ['4', '$'], Digit5: ['5', '%'], Digit6: ['6', '^'], Digit7: ['7', '&'], Digit8: ['8', '*'], Digit9: ['9', '('], Digit0: ['0', ')'],
+    Numpad0: ['0', '0'], Numpad1: ['1', '1'], Numpad2: ['2', '2'], Numpad3: ['3', '3'], Numpad4: ['4', '4'], Numpad5: ['5', '5'], Numpad6: ['6', '6'], Numpad7: ['7', '7'], Numpad8: ['8', '8'], Numpad9: ['9', '9'],
+    NumpadDecimal: ['.', '.'], NumpadSubtract: ['-', '-'], NumpadAdd: ['+', '+'], NumpadMultiply: ['*', '*'], NumpadDivide: ['/', '/']
+};
+const NAMED = { Enter: 'Enter', NumpadEnter: 'Enter', Backspace: 'Backspace', Tab: 'Tab', ArrowUp: 'ArrowUp', ArrowDown: 'ArrowDown', ArrowLeft: 'ArrowLeft', ArrowRight: 'ArrowRight', Delete: 'Delete' };
+function usKey(e) {
+    if (NAMED[e.code]) return NAMED[e.code];
+    const caps = e.getModifierState && e.getModifierState('CapsLock');
+    const m = /^Key([A-Z])$/.exec(e.code || '');
+    if (m) { const up = e.shiftKey !== !!caps; return up ? m[1] : m[1].toLowerCase(); }
+    if (US[e.code]) return US[e.code][e.shiftKey ? 1 : 0];
+    return e.key && e.key.length === 1 && e.key.charCodeAt(0) < 128 ? e.key : null;
+}
+document.addEventListener('keydown', e => {
+    if (!capOn) return;
+    e.preventDefault();
+    if (e.code === 'Escape' || e.key === 'Escape') return post('laptopClose');
+    const k = usKey(e);
+    if (k) post('lapKey', { key: k, ctrl: e.ctrlKey });
+});
+let bctx = null;
+function beep(d) {
+    try {
+        bctx = bctx || new (window.AudioContext || window.webkitAudioContext)();
+        if (bctx.state === 'suspended') bctx.resume();
+        const vol = Math.max(0, Math.min(1, d.vol || 0));
+        if (vol <= 0.001) return;
+        const base = d.pitch || 2350;
+        const kind = d.kind || 'armed';
+        const pulses = kind === 'armed' ? [[0, 0.075]] : kind === 'count' ? [[0, 0.06], [0.11, 0.06]] : [[0, 0.045]];
+        const f = kind === 'final' ? base * 1.18 : kind === 'count' ? base * 1.06 : base;
+        const t0 = bctx.currentTime + 0.01;
+        const out = bctx.createGain();
+        out.gain.value = vol * 0.35;
+        let node = out;
+        if (bctx.createStereoPanner) { const p = bctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, d.pan || 0)); out.connect(p); node = p; }
+        const lp = bctx.createBiquadFilter();
+        lp.type = 'lowpass'; lp.frequency.value = 5200; lp.Q.value = 0.7;
+        lp.connect(out);
+        node.connect(bctx.destination);
+        pulses.forEach(([at, len]) => {
+            const s = t0 + at;
+            const env = bctx.createGain();
+            env.gain.setValueAtTime(0.0001, s);
+            env.gain.exponentialRampToValueAtTime(1, s + 0.004);
+            env.gain.setValueAtTime(1, s + len - 0.015);
+            env.gain.exponentialRampToValueAtTime(0.0001, s + len);
+            env.connect(lp);
+            const o1 = bctx.createOscillator(); o1.type = 'square'; o1.frequency.value = f;
+            const g1 = bctx.createGain(); g1.gain.value = 0.35; o1.connect(g1); g1.connect(env);
+            const o2 = bctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = f;
+            const g2 = bctx.createGain(); g2.gain.value = 0.8; o2.connect(g2); g2.connect(env);
+            const o3 = bctx.createOscillator(); o3.type = 'sine'; o3.frequency.value = f * 2;
+            const g3 = bctx.createGain(); g3.gain.value = 0.12; o3.connect(g3); g3.connect(env);
+            [o1, o2, o3].forEach(o => { o.start(s); o.stop(s + len + 0.02); });
+        });
+    } catch (e) {}
+}
+function lapInput(on) { capOn = !!on; cap.classList.toggle('on', capOn); }
+const ia = $('interact');
+let iaKey = '';
+function interact(d) {
+    if (!d.visible) { ia.classList.remove('show'); iaKey = ''; return; }
+    ia.classList.add('show');
+    ia.classList.toggle('full', !!d.full);
+    ia.style.left = (d.x * 100) + 'vw';
+    ia.style.top = (d.y * 100) + 'vh';
+    $('ikey').textContent = d.key || 'E';
+    $('ring').style.strokeDashoffset = 126 - 126 * (d.progress || 0);
+    const key = JSON.stringify([d.title, d.options, d.selected]);
+    if (key !== iaKey) {
+        iaKey = key;
+        let h = d.title ? `<div class="title">${d.title}</div>` : '';
+        (d.options || []).forEach((o, i) => { h += `<div class="opt ${i + 1 === d.selected ? 'sel' : ''}">${o.label}${o.hold ? '<small>HOLD</small>' : ''}</div>`; });
+        if ((d.options || []).length > 1) h += `<div class="hint">Scroll to switch</div>`;
+        $('iopts').innerHTML = h;
+    }
+}
+
+window.addEventListener('message', e => {
+    const d = e.data || {};
+    switch (d.action) {
+        case 'interact': interact(d); break;
+        case 'lapInput': lapInput(d.on); break;
+        case 'beep': beep(d); break;
+    }
+});
+</script>
+</body>
+</html>

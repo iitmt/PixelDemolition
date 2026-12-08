@@ -1,0 +1,24 @@
+{
+  "id": "river1",
+  "build_dir": "build",
+  "parts": [
+    ["hei_id2_14_brga.ydr.xml", [677.155, -1016.430, 35.593]],
+    ["id2_14_brgb.ydr.xml", [498.140, -1037.365, 37.664]],
+    ["id2_rd_r4_03.ydr.xml", [508.422, -1036.608, 32.383]],
+    ["id2_rd_r4_03_o.ydr.xml", [506.041, -1037.028, 32.454]]
+  ],
+  "origin": [592.74, -1029.36, 35.0],
+  "angle": 6.67,
+  "s0": -27.0,
+  "s1": 10.0,
+  "chunks": 56,
+  "seed": 20261208,
+  "blast_center": [-8.45, -0.98, 0.0],
+  "inner_diffuse": "mh_bridgebase04new",
+  "prefix": "pbr_chunk_",
+  "remnant_w": "pbr_remnant_w",
+  "remnant_e": "pbr_remnant_e",
+  "deck_name": "pbr_deckcol",
+  "ytyp_name": "pbr_chunks",
+  "txd": "pbr_chunks"
+}

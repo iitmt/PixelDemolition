@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+html, body { width: 1024px; height: 612px; overflow: hidden; background: #000; font-family: 'Segoe UI', Arial, sans-serif; color: #fff; }
+.layer { position: absolute; inset: 0; display: none; }
+body[data-s="off"] #off, body[data-s="boot"] #boot, body[data-s="desk"] #desk, body[data-s="down"] #down { display: block; }
+#off { background: #000; }
+#boot, #down { background: #05080c; }
+.center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; }
+.logo { font: 700 38px 'Segoe UI', sans-serif; letter-spacing: 10px; color: #dff3ff; text-shadow: 0 0 24px rgba(80,190,255,.5); }
+.logo b { color: #ff4646; }
+.spin { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(143,216,255,.15); border-top-color: #8fd8ff; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.small { font-size: 14px; color: #6f9bb0; letter-spacing: 2px; }
+
+#desk { background: radial-gradient(ellipse at 30% 20%, #17344a 0%, #0a1824 45%, #04080d 100%); }
+#desk::before { content: 'BRIDGE-OPS'; position: absolute; right: 40px; bottom: 70px; font: 700 64px 'Segoe UI', sans-serif; letter-spacing: 14px; color: rgba(140,210,255,.06); }
+.icons { position: absolute; left: 18px; top: 18px; display: flex; flex-direction: column; gap: 14px; }
+.icon { width: 92px; padding: 8px 4px; border-radius: 6px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; color: #e6f6ff; text-align: center; text-shadow: 0 1px 3px #000; border: 1px solid transparent; }
+.icon.hov { background: rgba(140,210,255,.12); border-color: rgba(140,210,255,.25); }
+.icon.sel { background: rgba(140,210,255,.22); border-color: rgba(140,210,255,.45); }
+.ico { width: 48px; height: 48px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font: 700 18px Consolas, monospace; box-shadow: 0 4px 12px rgba(0,0,0,.5); }
+.ico.cmd { background: #0c0c0c; border: 2px solid #9a9a9a; color: #d6d6d6; }
+.ico.guide { background: linear-gradient(#f2d36b, #c99a2a); color: #3a2a05; }
+.ico.pwr { background: linear-gradient(#e24a4a, #8e1414); color: #fff; }
+
+.win { position: absolute; display: none; flex-direction: column; border-radius: 8px; overflow: hidden; box-shadow: 0 18px 50px rgba(0,0,0,.7); border: 1px solid #3a4652; }
+.win.open { display: flex; }
+.win.focus { border-color: #6fb8e6; }
+.tbar { height: 32px; flex: none; display: flex; align-items: center; justify-content: space-between; padding-left: 12px; background: #1d2630; font-size: 13px; color: #cfe6f5; }
+.win.focus .tbar { background: #24384a; }
+.tbar .ctl { display: flex; height: 100%; }
+.tbar .ctl span { width: 44px; display: flex; align-items: center; justify-content: center; font-size: 15px; color: #cfe6f5; }
+.tbar .ctl span.hov { background: rgba(255,255,255,.12); }
+.tbar .ctl span.x.hov { background: #c42b1c; color: #fff; }
+
+#wcmd { left: 140px; top: 30px; width: 740px; height: 470px; }
+.term { flex: 1; background: #0c0c0c; padding: 10px 12px; font: 15px/1.38 Consolas, 'Courier New', monospace; color: #cccccc; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
+.term .out div { white-space: pre-wrap; word-break: break-all; min-height: 1.38em; }
+.c-g { color: #4fe08a; } .c-r { color: #ff5f56; } .c-y { color: #f2c94c; } .c-b { color: #6fc3ff; } .c-d { color: #7c8a93; } .c-w { color: #ffffff; }
+.line { white-space: pre; }
+.caret { display: inline-block; width: 9px; height: 1.1em; vertical-align: -2px; background: #cccccc; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+#wguide { left: 300px; top: 46px; width: 600px; height: 470px; }
+.doc { flex: 1; background: #f6f7f9; color: #1f2a33; padding: 18px 22px; overflow-y: auto; font-size: 14px; line-height: 1.5; }
+.doc h1 { font-size: 22px; margin-bottom: 6px; color: #12324a; }
+.doc h2 { font-size: 15px; margin: 14px 0 6px; color: #1d5d8a; letter-spacing: 1px; text-transform: uppercase; }
+.doc p, .doc li { margin-bottom: 5px; }
+.doc ol { padding-left: 20px; }
+.doc table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.doc td { padding: 5px 8px; border-bottom: 1px solid #dde3e8; vertical-align: top; }
+.doc td:first-child { font-family: Consolas, monospace; color: #b3261e; white-space: nowrap; width: 170px; }
+.doc .warn { background: #fff3cd; border-left: 4px solid #e0a800; padding: 8px 10px; margin-top: 10px; border-radius: 3px; }
+
+.task { position: absolute; left: 0; right: 0; bottom: 0; height: 44px; background: rgba(12,20,28,.92); border-top: 1px solid rgba(140,210,255,.18); display: flex; align-items: center; padding: 0 8px; gap: 6px; }
+.tbtn { height: 34px; padding: 0 14px; border-radius: 5px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: #dbeefa; border: 1px solid transparent; }
+.tbtn.hov { background: rgba(140,210,255,.12); }
+.tbtn.act { background: rgba(140,210,255,.16); border-bottom: 2px solid #6fc3ff; }
+.tbtn .mini { width: 18px; height: 18px; border-radius: 4px; font: 700 10px Consolas, monospace; display: flex; align-items: center; justify-content: center; }
+#start .mini { background: linear-gradient(135deg, #4fc3ff, #1b6fa8); color: #fff; }
+.tray { margin-left: auto; display: flex; align-items: center; gap: 14px; font-size: 13px; color: #cfe6f5; padding-right: 8px; }
+.sig { display: flex; gap: 2px; align-items: flex-end; height: 14px; }
+.sig i { width: 3px; background: #6fc3ff; border-radius: 1px; }
+#tclock { text-align: right; line-height: 1.2; }
+
+#smenu { position: absolute; left: 8px; bottom: 50px; width: 260px; background: rgba(18,28,38,.98); border: 1px solid rgba(140,210,255,.25); border-radius: 8px; padding: 8px; display: none; box-shadow: 0 12px 40px rgba(0,0,0,.6); }
+#smenu.open { display: block; }
+.mi { padding: 10px 12px; border-radius: 5px; font-size: 14px; display: flex; align-items: center; gap: 10px; color: #e6f6ff; }
+.mi.hov { background: rgba(140,210,255,.14); }
+.mi.pw.hov { background: rgba(220,60,60,.3); }
+.sep { height: 1px; background: rgba(140,210,255,.15); margin: 6px 4px; }
+.user { padding: 8px 12px 10px; font-size: 13px; color: #8fb6cc; }
+</style>
+</head>
+<body data-s="off">
+<div class="layer" id="off"></div>
+<div class="layer" id="boot"><div class="center"><div class="logo">BRIDGE<b>-</b>OPS</div><div class="spin"></div><div class="small">STARTING SECURE SHELL</div></div></div>
+<div class="layer" id="down"><div class="center"><div class="spin"></div><div class="small">SHUTTING DOWN</div></div></div>
+<div class="layer" id="desk">
+    <div class="icons">
+        <div class="icon" data-open="cmd"><div class="ico cmd">C:\</div>Terminal</div>
+        <div class="icon" data-open="guide"><div class="ico guide">?</div>Guide</div>
+        <div class="icon" data-open="power"><div class="ico pwr">&#x23FB;</div>Shut down</div>
+    </div>
+
+    <div class="win" id="wcmd" data-w="cmd">
+        <div class="tbar"><span>Terminal - BridgeOps Shell</span><div class="ctl"><span class="x" data-close="cmd">&#x2715;</span></div></div>
+        <div class="term" id="term"><div class="out" id="out"></div><div class="line"><span id="prompt"></span><span id="inp"></span><span class="caret"></span></div></div>
+    </div>
+
+    <div class="win" id="wguide" data-w="guide">
+        <div class="tbar"><span>Guide - Remote Detonation</span><div class="ctl"><span class="x" data-close="guide">&#x2715;</span></div></div>
+        <div class="doc">
+            <h1>Remote Detonation Guide</h1>
+            <p>This laptop links to the C4 charges planted on a target and starts the detonation sequence.</p>
+            <h2>Steps</h2>
+            <ol>
+                <li>Plant a C4 charge on every demolition point of the target.</li>
+                <li>Open <b>Terminal</b> and type <code>scan</code> to list the targets.</li>
+                <li>Type <code>connect &lt;id&gt;</code>, for example <code>connect river1</code>. The target needs a signal (you must be in range).</li>
+                <li>Type <code>status</code> to check that every charge is armed.</li>
+                <li>Type <code>detonate</code>, then type <code>CONFIRM</code>. The countdown starts on the charges.</li>
+            </ol>
+            <h2>Commands</h2>
+            <table>
+                <tr><td>help</td><td>List every command.</td></tr>
+                <tr><td>scan</td><td>Show all targets with distance, signal and charges.</td></tr>
+                <tr><td>connect &lt;id&gt;</td><td>Link the terminal to a target.</td></tr>
+                <tr><td>disconnect</td><td>Drop the current link.</td></tr>
+                <tr><td>status [id]</td><td>Charge report for the linked target or the given id.</td></tr>
+                <tr><td>detonate [id]</td><td>Start the detonation sequence (asks for CONFIRM).</td></tr>
+                <tr><td>guide</td><td>Open this guide.</td></tr>
+                <tr><td>cls</td><td>Clear the screen.</td></tr>
+                <tr><td>exit</td><td>Close the terminal window.</td></tr>
+                <tr><td>shutdown</td><td>Turn the laptop off and put it away.</td></tr>
+            </table>
+            <h2>Keys</h2>
+            <p><b>Up / Down</b> command history &middot; <b>Tab</b> complete a command or id &middot; <b>Ctrl+C</b> cancel the line &middot; <b>Esc</b> put the laptop away.</p>
+            <div class="warn">Once the sequence starts it cannot be stopped from here. The only way to stop it is to cut the right wire on a charge with a bolt cutter, and a wrong wire sets everything off.</div>
+        </div>
+    </div>
+
+    <div id="smenu">
+        <div class="user">operator@bridge-ops</div>
+        <div class="mi" data-open="cmd">&#x25B8; Terminal</div>
+        <div class="mi" data-open="guide">&#x25B8; Guide</div>
+        <div class="sep"></div>
+        <div class="mi pw" data-open="power">&#x23FB; Shut down</div>
+    </div>
+
+    <div class="task">
+        <div class="tbtn" id="start"><span class="mini">B</span>Start</div>
+        <div class="tbtn" id="tb-cmd" data-tb="cmd" style="display:none"><span class="mini" style="background:#0c0c0c;border:1px solid #888;color:#ccc">&gt;_</span>Terminal</div>
+        <div class="tbtn" id="tb-guide" data-tb="guide" style="display:none"><span class="mini" style="background:#e0b84a;color:#3a2a05">?</span>Guide</div>
+        <div class="tray"><div class="sig" id="tsig"></div><div id="tclock"></div></div>
+    </div>
+</div>
+
+<script>
+const RES = new URLSearchParams(location.search).get('res') || 'PixelDemolition';
+const $ = id => document.getElementById(id);
+const post = (n, d) => fetch(`https://${RES}/${n}`, { method: 'POST', headers: { 'Content-Type': 'application/json; charset=UTF-8' }, body: JSON.stringify(d || {}) }).catch(() => {});
+let actx = null;
+function tone(f, d, type, v) {
+    try {
+        actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+        const o = actx.createOscillator(), g = actx.createGain();
+        o.type = type || 'square'; o.frequency.value = f;
+        g.gain.setValueAtTime(v || 0.04, actx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + d);
+        o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + d);
+    } catch (e) {}
+}
+
+const S = { bridges: [], range: 350, link: null, input: '', hist: [], hi: 0, mode: 'cmd', pending: null, watch: null, lastCd: null, busy: false, focus: null, timers: [] };
+const COMMANDS = ['help', 'scan', 'connect', 'disconnect', 'status', 'detonate', 'guide', 'cls', 'clear', 'exit', 'shutdown'];
+
+function later(fn, ms) { const t = setTimeout(fn, ms); S.timers.push(t); return t; }
+function clearTimers() { S.timers.forEach(clearTimeout); S.timers = []; }
+function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function find(id) {
+    const q = String(id || '').toLowerCase();
+    if (!q) return null;
+    const exact = S.bridges.find(b => b.id.toLowerCase() === q);
+    if (exact) return exact;
+    const m = S.bridges.filter(b => b.id.toLowerCase().startsWith(q));
+    return m.length === 1 ? m[0] : null;
+}
+function signal(b) { return b && b.inRange ? Math.max(1, Math.ceil(5 * (1 - b.distance / S.range))) : 0; }
+function bars(n) { return '\u2588'.repeat(n) + '\u2591'.repeat(5 - n); }
+function pad(t, n) { t = String(t); return t.length >= n ? t.slice(0, n) : t + ' '.repeat(n - t.length); }
+
+function print(text, cls) {
+    const out = $('out');
+    const d = document.createElement('div');
+    if (cls) d.className = cls;
+    d.innerHTML = esc(text);
+    out.appendChild(d);
+    while (out.children.length > 120) out.removeChild(out.firstChild);
+}
+function promptText() { return S.mode === 'confirm' ? 'CONFIRM> ' : `C:\\BRIDGE-OPS${S.link ? '\\' + S.link.toUpperCase() : ''}> `; }
+function drawLine() { $('prompt').textContent = promptText(); $('inp').textContent = S.input; }
+
+function statusOf(b) { return b.broken ? 'DESTROYED' : b.countdown != null ? 'ARMED - SEQUENCE ACTIVE' : b.planted >= b.total ? 'READY' : 'STANDBY'; }
+
+const CMD = {
+    help() {
+        print('Available commands:', 'c-w');
+        [['scan', 'list all targets'], ['connect <id>', 'link to a target'], ['disconnect', 'drop the link'], ['status [id]', 'charge report'], ['detonate [id]', 'start the detonation sequence'], ['guide', 'open the guide'], ['cls', 'clear the screen'], ['exit', 'close the terminal'], ['shutdown', 'turn the laptop off']]
+            .forEach(([c, d]) => print('  ' + pad(c, 16) + d));
+    },
+    scan() {
+        print('Scanning frequencies...', 'c-d');
+        print(pad('ID', 12) + pad('TARGET', 28) + pad('DIST', 9) + pad('SIGNAL', 8) + pad('CHARGES', 9) + 'STATUS', 'c-b');
+        S.bridges.forEach(b => {
+            const cls = b.broken ? 'c-d' : b.countdown != null ? 'c-r' : b.planted >= b.total ? 'c-g' : '';
+            print(pad(b.id, 12) + pad(b.label, 28) + pad(b.distance + 'm', 9) + pad(bars(signal(b)), 8) + pad(b.planted + '/' + b.total, 9) + statusOf(b), cls);
+        });
+        print(`${S.bridges.length} target(s) found. Signal range ${S.range}m.`, 'c-d');
+    },
+    connect(id) {
+        if (!id) return print('Usage: connect <id>   (type scan to see the ids)', 'c-y');
+        const b = find(id);
+        if (!b) return print(`Unknown target "${id}".`, 'c-r');
+        if (b.broken) return print(`${b.label} is already destroyed.`, 'c-d');
+        if (!b.inRange) return print(`No signal from ${b.label} (${b.distance}m, range ${S.range}m). Move closer.`, 'c-r');
+        S.busy = true;
+        print(`Opening uplink to ${b.label}...`, 'c-d');
+        later(() => print('Handshake ........ OK', 'c-d'), 250);
+        later(() => {
+            S.link = b.id; S.busy = false;
+            print(`Linked to ${b.label} [${b.id}]. Signal ${bars(signal(b))}`, 'c-g');
+            tone(880, 0.07, 'sine');
+            drawLine();
+        }, 550);
+    },
+    disconnect() {
+        if (!S.link) return print('Not linked to any target.', 'c-y');
+        print(`Link to ${S.link} closed.`, 'c-d');
+        S.link = null;
+    },
+    status(id) {
+        const b = find(id || S.link);
+        if (!b) return print(id ? `Unknown target "${id}".` : 'Not linked. Use connect <id> or status <id>.', 'c-y');
+        print(`${b.label} [${b.id}]`, 'c-w');
+        print(`  Distance  ${b.distance}m   Signal ${bars(signal(b))}${b.inRange ? '' : '  (out of range)'}`);
+        for (let i = 0; i < b.total; i++) print(`  Charge ${i + 1}  ${i < b.planted ? 'ARMED' : 'MISSING'}`, i < b.planted ? 'c-g' : 'c-r');
+        print(`  Status    ${statusOf(b)}`, b.countdown != null ? 'c-r' : '');
+        if (b.countdown != null && !b.broken) print(`  Detonation in ${Math.ceil(b.countdown / 1000)}s`, 'c-r');
+    },
+    detonate(id) {
+        const b = find(id || S.link);
+        if (!b) return print(id ? `Unknown target "${id}".` : 'Not linked. Use connect <id> first.', 'c-y');
+        if (b.broken) return print(`${b.label} is already destroyed.`, 'c-d');
+        if (b.countdown != null) return print('Sequence already active.', 'c-r');
+        if (!b.inRange) return print(`No signal from ${b.label}. Move closer.`, 'c-r');
+        if (b.planted < b.total) return print(`Charges missing: ${b.planted}/${b.total} armed. Plant every charge first.`, 'c-r');
+        S.pending = b.id;
+        S.mode = 'confirm';
+        print(`WARNING: this will start the detonation sequence on ${b.label}.`, 'c-y');
+        print('Type CONFIRM to continue or anything else to cancel.', 'c-y');
+        tone(400, 0.12, 'sawtooth');
+    },
+    guide() { openWin('guide'); print('Guide opened.', 'c-d'); },
+    cls() { $('out').innerHTML = ''; },
+    clear() { CMD.cls(); },
+    exit() { closeWin('cmd'); },
+    shutdown() { print('Shutting down...', 'c-d'); later(powerOff, 400); }
+};
+
+function runConfirm(txt) {
+    S.mode = 'cmd';
+    const id = S.pending;
+    S.pending = null;
+    if (txt.trim().toUpperCase() !== 'CONFIRM') return print('Cancelled.', 'c-d');
+    const b = find(id);
+    if (!b || b.broken || b.countdown != null || !b.inRange || b.planted < b.total) return print('Target state changed. Aborted.', 'c-r');
+    S.busy = true;
+    const steps = ['Authenticating detonator', 'Syncing charge timers', 'Arming firing circuit'];
+    steps.forEach((s, i) => later(() => { print(`${s} ........ OK`, 'c-d'); tone(600 + i * 200, 0.05); }, 250 + i * 300));
+    later(() => {
+        let n = 0;
+        const t = setInterval(() => {
+            n++;
+            $('inp').textContent = '[' + '#'.repeat(n) + '.'.repeat(20 - n) + ']';
+            tone(300 + n * 40, 0.02);
+            if (n >= 20) {
+                clearInterval(t);
+                $('inp').textContent = '';
+                print('[####################] SEQUENCE SENT', 'c-r');
+                tone(200, 0.4, 'sawtooth', 0.07);
+                S.busy = false;
+                S.watch = id; S.lastCd = null;
+                post('laptopDetonate', { id });
+                drawLine();
+            }
+        }, 45);
+    }, 250 + steps.length * 300);
+}
+
+function submit() {
+    const txt = S.input;
+    S.input = '';
+    print(promptText() + txt, 'c-w');
+    if (S.mode === 'confirm') { runConfirm(txt); drawLine(); return; }
+    const parts = txt.trim().split(/\s+/).filter(Boolean);
+    if (parts.length) {
+        S.hist.push(txt.trim()); if (S.hist.length > 30) S.hist.shift();
+        const fn = CMD[parts[0].toLowerCase()];
+        if (fn) fn(parts[1]);
+        else print(`'${parts[0]}' is not recognized as a command. Type help.`, 'c-r');
+    }
+    S.hi = S.hist.length;
+    drawLine();
+}
+
+function complete() {
+    const parts = S.input.split(' ');
+    if (parts.length === 1) {
+        const m = COMMANDS.filter(c => c.startsWith(parts[0].toLowerCase()));
+        if (m.length === 1) S.input = m[0] + ' ';
+        else if (m.length > 1) print(m.join('  '), 'c-d');
+    } else if (parts.length === 2) {
+        const m = S.bridges.map(b => b.id).filter(id => id.toLowerCase().startsWith(parts[1].toLowerCase()));
+        if (m.length === 1) S.input = parts[0] + ' ' + m[0];
+        else if (m.length > 1) print(m.join('  '), 'c-d');
+    }
+}
+
+function key(d) {
+    if (document.body.dataset.s !== 'desk' || S.focus !== 'cmd' || S.busy) return;
+    const k = d.key;
+    if (d.ctrl && (k === 'c' || k === 'C')) { print(promptText() + S.input + '^C', 'c-d'); S.input = ''; if (S.mode === 'confirm') { S.mode = 'cmd'; S.pending = null; } }
+    else if (d.ctrl && (k === 'l' || k === 'L')) CMD.cls();
+    else if (k === 'Enter') return submit();
+    else if (k === 'Backspace') S.input = S.input.slice(0, -1);
+    else if (k === 'ArrowUp') { if (S.hist.length) { S.hi = Math.max(0, S.hi - 1); S.input = S.hist[S.hi] || ''; } }
+    else if (k === 'ArrowDown') { S.hi = Math.min(S.hist.length, S.hi + 1); S.input = S.hist[S.hi] || ''; }
+    else if (k === 'Tab') complete();
+    else if (typeof k === 'string' && k.length === 1 && !d.ctrl && S.input.length < 60) S.input += k;
+    else return;
+    tone(1200, 0.012, 'square', 0.015);
+    drawLine();
+}
+
+function openWin(w) {
+    if (w === 'power') return powerOff();
+    $('smenu').classList.remove('open');
+    $('w' + w).classList.add('open');
+    $('tb-' + w).style.display = 'flex';
+    focusWin(w);
+    if (w === 'cmd' && !$('out').children.length) {
+        print('BridgeOps Shell [Version 2.4.1]', 'c-d');
+        print('Type help for commands or guide for instructions.', 'c-d');
+        print('');
+        drawLine();
+    }
+}
+function closeWin(w) {
+    $('w' + w).classList.remove('open', 'focus');
+    $('tb-' + w).style.display = 'none';
+    $('tb-' + w).classList.remove('act');
+    if (S.focus === w) {
+        S.focus = null;
+        const other = ['cmd', 'guide'].find(x => $('w' + x).classList.contains('open'));
+        if (other) focusWin(other);
+    }
+}
+let z = 10;
+function focusWin(w) {
+    S.focus = w;
+    document.querySelectorAll('.win').forEach(e => e.classList.toggle('focus', e.dataset.w === w));
+    document.querySelectorAll('[data-tb]').forEach(e => e.classList.toggle('act', e.dataset.tb === w));
+    $('w' + w).style.zIndex = ++z;
+}
+
+function resetDesk() {
+    clearTimers();
+    Object.assign(S, { link: null, input: '', mode: 'cmd', pending: null, watch: null, lastCd: null, busy: false, focus: null });
+    $('out').innerHTML = '';
+    ['cmd', 'guide'].forEach(w => { $('w' + w).classList.remove('open', 'focus'); $('tb-' + w).style.display = 'none'; });
+    $('smenu').classList.remove('open');
+    document.querySelectorAll('.icon').forEach(i => i.classList.remove('sel'));
+}
+
+function powerOn(d) {
+    S.range = d.range || 350;
+    S.bridges = d.bridges || [];
+    resetDesk();
+    document.body.dataset.s = 'boot';
+    tone(520, 0.1, 'sine');
+    later(() => {
+        document.body.dataset.s = 'desk';
+        tone(660, 0.08, 'sine'); later(() => tone(990, 0.12, 'sine'), 110);
+        openWin('cmd');
+    }, 1300);
+}
+
+function powerOff() {
+    if (document.body.dataset.s !== 'desk') return;
+    clearTimers();
+    document.body.dataset.s = 'down';
+    tone(700, 0.08, 'sine'); later(() => tone(440, 0.14, 'sine'), 120);
+    later(() => { document.body.dataset.s = 'off'; post('laptopClose'); }, 1100);
+}
+
+function onData(list) {
+    S.bridges = list || S.bridges;
+    if (S.watch) {
+        const b = find(S.watch);
+        if (b && b.broken) { print(`${b.label}: TARGET DESTROYED`, 'c-r'); S.watch = null; drawLine(); }
+        else if (b && b.countdown != null) {
+            const s = Math.ceil(b.countdown / 1000);
+            if (s !== S.lastCd) { S.lastCd = s; print(`T-minus ${String(s).padStart(2, '0')}`, s <= 3 ? 'c-r' : 'c-y'); tone(s <= 3 ? 1400 : 1000, 0.07); }
+        }
+    }
+    const b = find(S.link);
+    const q = b ? signal(b) : 0;
+    $('tsig').innerHTML = [4, 7, 10, 14].map((h, i) => `<i style="height:${h}px;opacity:${i < Math.ceil(q * 0.8) ? 1 : .2}"></i>`).join('');
+}
+
+let lastIconClick = { el: null, t: 0 };
+document.addEventListener('mousedown', e => {
+    if (document.body.dataset.s !== 'desk') return;
+    const t = e.target;
+    const icon = t.closest('.icon');
+    const mi = t.closest('.mi');
+    const cls = t.closest('[data-close]');
+    const tb = t.closest('[data-tb]');
+    const win = t.closest('.win');
+    if (!t.closest('#smenu') && !t.closest('#start')) $('smenu').classList.remove('open');
+    if (cls) { closeWin(cls.dataset.close); tone(500, 0.03); return; }
+    if (t.closest('#start')) { $('smenu').classList.toggle('open'); tone(800, 0.03); return; }
+    if (mi) { openWin(mi.dataset.open); tone(900, 0.03); return; }
+    if (tb) { focusWin(tb.dataset.tb); return; }
+    if (win) { focusWin(win.dataset.w); return; }
+    document.querySelectorAll('.icon').forEach(i => i.classList.toggle('sel', i === icon));
+    if (icon) {
+        const now = Date.now();
+        if (lastIconClick.el === icon && now - lastIconClick.t < 500) { openWin(icon.dataset.open); tone(900, 0.03); lastIconClick.el = null; }
+        else lastIconClick = { el: icon, t: now };
+    }
+});
+document.addEventListener('mousemove', e => {
+    document.querySelectorAll('.hov').forEach(x => x.classList.remove('hov'));
+    const t = document.elementFromPoint(e.clientX, e.clientY);
+    const h = t && t.closest('.icon, .mi, .tbtn, .ctl span');
+    if (h) h.classList.add('hov');
+});
+
+function clock() {
+    const d = new Date();
+    $('tclock').innerHTML = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + '<br>' + d.toLocaleDateString('en-GB');
+}
+setInterval(clock, 1000); clock();
+
+window.addEventListener('message', e => {
+    let d = e.data || {};
+    if (typeof d === 'string') { try { d = JSON.parse(d); } catch (_) { return; } }
+    switch (d.action) {
+        case 'laptop': powerOn(d); break;
+        case 'laptopData': onData(d.bridges); break;
+        case 'key': key(d); break;
+        case 'laptopClose': clearTimers(); document.body.dataset.s = 'off'; break;
+    }
+});
+</script>
+</body>
+</html>

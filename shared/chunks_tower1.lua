@@ -1,0 +1,42 @@
+BridgeRaw = BridgeRaw or {}
+
+BridgeRaw['tower1'] = {
+    chunks = {
+        { model = 'pbr_fib_chunk_01', off = vector3(-1.3884, 6.9890, 1.3250), half = vector3(1.2546, 1.0857, 0.8250), mass = 7252.6 },
+        { model = 'pbr_fib_chunk_02', off = vector3(-1.1898, 6.4613, 2.7000), half = vector3(0.5471, 0.3197, 0.5500), mass = 900.0 },
+        { model = 'pbr_fib_chunk_03', off = vector3(-0.9353, 6.3422, -0.0500), half = vector3(0.8015, 0.4388, 0.5500), mass = 900.0 },
+        { model = 'pbr_fib_chunk_04', off = vector3(-0.9353, 6.3422, -1.0003), half = vector3(0.3000, 0.3000, 0.4003), mass = 900.0 },
+        { model = 'pbr_fib_chunk_05', off = vector3(0.0825, 5.8657, 3.2500), half = vector3(0.8015, 0.4388, 1.1000), mass = 1269.3 },
+        { model = 'pbr_fib_chunk_06', off = vector3(0.3370, 5.7466, -1.4250), half = vector3(1.0560, 0.5580, 0.8250), mass = 1300.1 },
+        { model = 'pbr_fib_chunk_07', off = vector3(0.3370, 5.7466, 1.6000), half = vector3(1.0560, 0.5580, 1.1000), mass = 1757.0 },
+        { model = 'pbr_fib_chunk_08', off = vector3(0.5915, 5.6275, -0.2763), half = vector3(0.8015, 0.4388, 0.7763), mass = 965.9 },
+        { model = 'pbr_fib_chunk_09', off = vector3(1.6040, 5.1535, 3.2500), half = vector3(0.7962, 0.4364, 1.1000), mass = 1294.7 },
+        { model = 'pbr_fib_chunk_10', off = vector3(1.7623, 4.0347, 5.0409), half = vector3(1.0777, 1.5552, 1.7909), mass = 18919.0 },
+        { model = 'pbr_fib_chunk_11', off = vector3(1.8239, 4.9883, 1.4674), half = vector3(1.0161, 0.6016, 1.2326), mass = 2112.6 },
+        { model = 'pbr_fib_chunk_12', off = vector3(2.0783, 4.8692, -1.1500), half = vector3(0.7616, 0.4825, 0.5500), mass = 900.0 },
+        { model = 'pbr_fib_chunk_13', off = vector3(2.0783, 4.8692, -0.3250), half = vector3(0.7616, 0.4825, 0.8250), mass = 1324.8 },
+        { model = 'pbr_fib_chunk_14', off = vector3(2.9717, 4.3191, -1.1500), half = vector3(0.7478, 0.5930, 0.5500), mass = 900.0 },
+        { model = 'pbr_fib_chunk_15', off = vector3(2.9717, 4.3191, 5.2001), half = vector3(0.7478, 0.5930, 1.4001), mass = 2081.1 },
+        { model = 'pbr_fib_chunk_16', off = vector3(3.0058, 4.2936, 3.2500), half = vector3(0.7137, 0.5674, 0.5500), mass = 900.0 },
+        { model = 'pbr_fib_chunk_17', off = vector3(3.1916, 4.1540, -0.3250), half = vector3(0.9677, 0.7581, 0.8250), mass = 1279.8 },
+        { model = 'pbr_fib_chunk_18', off = vector3(3.2257, 4.1284, 1.6000), half = vector3(0.9336, 0.7325, 1.1000), mass = 1960.2 },
+        { model = 'pbr_fib_chunk_19', off = vector3(4.1861, 3.4071, 4.9000), half = vector3(0.5747, 0.4630, 1.1000), mass = 1052.2 },
+        { model = 'pbr_fib_chunk_20', off = vector3(4.3251, 3.3027, 3.2500), half = vector3(0.7137, 0.5674, 0.5500), mass = 900.0 },
+        { model = 'pbr_fib_chunk_21', off = vector3(4.5450, 3.1376, -0.0500), half = vector3(0.4938, 0.4023, 0.5500), mass = 900.0 },
+        { model = 'pbr_fib_chunk_22', off = vector3(4.5450, 3.1376, -1.1500), half = vector3(0.9336, 0.7325, 0.5500), mass = 1132.6 },
+        { model = 'pbr_fib_chunk_23', off = vector3(4.5450, 3.1376, 1.6000), half = vector3(0.9336, 0.7325, 1.1000), mass = 1764.2 },
+        { model = 'pbr_fib_chunk_24', off = vector3(5.6967, 2.7537, -1.1500), half = vector3(1.2057, 0.4558, 0.5500), mass = 3447.8 },
+        { model = 'pbr_fib_chunk_25', off = vector3(5.7875, 2.6966, 0.2250), half = vector3(0.8567, 0.3986, 0.8250), mass = 3000.3 },
+        { model = 'pbr_fib_chunk_26', off = vector3(5.9337, 2.4275, 1.6023), half = vector3(1.0029, 0.6677, 1.0977), mass = 5582.9 },
+        { model = 'pbr_fib_chunk_27', off = vector3(5.9782, 2.4275, 3.2500), half = vector3(1.0474, 0.6677, 1.1000), mass = 7112.2 },
+        { model = 'pbr_fib_chunk_28', off = vector3(6.6300, 1.9273, 0.2250), half = vector3(0.4246, 1.0642, 0.8250), mass = 3796.8 },
+        { model = 'pbr_fib_chunk_29', off = vector3(6.8180, 1.6173, 1.6000), half = vector3(0.6126, 1.1694, 1.1000), mass = 5481.8 },
+        { model = 'pbr_fib_chunk_30', off = vector3(6.8246, 1.6608, 2.9750), half = vector3(0.6060, 1.2129, 0.8250), mass = 3308.4 },
+        { model = 'pbr_fib_chunk_31', off = vector3(7.0060, 1.3591, -1.2078), half = vector3(0.8006, 1.3264, 0.6078), mass = 4267.3 },
+    },
+    statics = {
+        { model = 'pbr_fib_shell', off = vector3(-16.8793, -14.3704, -102.1603) },
+    },
+    deck = { model = 'pbr_fib_deck', off = vector3(3.3070, 4.2650, 1.8500) },
+    hole = { center = vector3(3.1998, 4.2604, 1.6000), normal = vector3(0.6005, 0.7996, 0.0000), width = 11.00, height = 7.50 }
+}

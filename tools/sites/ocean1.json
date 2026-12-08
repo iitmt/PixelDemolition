@@ -1,0 +1,26 @@
+{
+  "id": "ocean1",
+  "build_dir": "build/cs1",
+  "parts": [
+    ["cs1_roadsa06.ydr.xml", [-1963.158, 4555.562, 26.963]],
+    ["cs1_roadsa06_d.ydr.xml", [-1963.158, 4555.562, 26.963]],
+    ["cs1_roadsa01.ydr.xml", [-1959.329, 4559.314, 56.078]],
+    ["cs1_roadsa06_side01.ydr.xml", [-2012.382, 4506.481, 56.642]],
+    ["cs1_roadsa06_side02.ydr.xml", [-1970.025, 4548.873, 56.642]]
+  ],
+  "origin": [-1974.7, 4544.0, 56.1],
+  "angle": 45.0,
+  "s0": -19.0,
+  "s1": 19.0,
+  "chunks": 48,
+  "seed": 20261210,
+  "blast_center": [0.0, 0.0, 0.0],
+  "blast_radius": 16.0,
+  "inner_diffuse": "id1_27_rnmh_con_0001",
+  "prefix": "pbr_oc_chunk_",
+  "remnant_w": "pbr_oc_remnant_w",
+  "remnant_e": "pbr_oc_remnant_e",
+  "deck_name": "pbr_oc_deckcol",
+  "ytyp_name": "pbr_oc",
+  "txd": "pbr_oc"
+}

@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+html, body { margin: 0; padding: 0; width: 512px; height: 256px; overflow: hidden; background: #0c120d; }
+canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c" width="512" height="256"></canvas>
+<script>
+const cv = document.getElementById('c');
+const g = cv.getContext('2d');
+const W = 512, H = 256;
+const WIRE_X = [80, 168, 256, 344, 432];
+const TOP_Y = 120, BOT_Y = 238;
+
+const st = { colors: ['#e63232', '#2f6fe6', '#f2c418', '#2fbf4f', '#f2f2f2'], mode: 'idle', endAt: null, hover: 0, cut: [], sleep: false, flash: 0 };
+
+const SEG = { '0': 'abcdef', '1': 'bc', '2': 'abged', '3': 'abgcd', '4': 'fgbc', '5': 'afgcd', '6': 'afgedc', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg', '-': 'g' };
+
+function seg(x, y, w, h, t, on, col) {
+    g.fillStyle = on ? col : 'rgba(255,40,30,0.07)';
+    if (on) { g.shadowColor = col; g.shadowBlur = 12; } else { g.shadowBlur = 0; }
+    const hs = (sx, sy, len) => { g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + t / 2, sy - t / 2); g.lineTo(sx + len - t / 2, sy - t / 2); g.lineTo(sx + len, sy); g.lineTo(sx + len - t / 2, sy + t / 2); g.lineTo(sx + t / 2, sy + t / 2); g.closePath(); g.fill(); };
+    const vs = (sx, sy, len) => { g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + t / 2, sy + t / 2); g.lineTo(sx + t / 2, sy + len - t / 2); g.lineTo(sx, sy + len); g.lineTo(sx - t / 2, sy + len - t / 2); g.lineTo(sx - t / 2, sy + t / 2); g.closePath(); g.fill(); };
+    return { hs, vs };
+}
+
+function digit(ch, x, y, w, h, col) {
+    const t = 7;
+    const on = SEG[ch] || '';
+    const hh = h / 2;
+    const parts = {
+        a: s => s.hs(x, y, w), g: s => s.hs(x, y + hh, w), d: s => s.hs(x, y + h, w),
+        f: s => s.vs(x, y, hh), b: s => s.vs(x + w, y, hh), e: s => s.vs(x, y + hh, hh), c: s => s.vs(x + w, y + hh, hh)
+    };
+    for (const k of 'abcdefg') { const s = seg(x, y, w, h, t, on.includes(k), col); parts[k](s); }
+    g.shadowBlur = 0;
+}
+
+function board() {
+    const bg = g.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#16261a'); bg.addColorStop(1, '#0b140d');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(190,160,70,0.18)'; g.lineWidth = 2;
+    for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(10 + i * 58, 104); g.lineTo(10 + i * 58, 96); g.lineTo(40 + i * 58, 96); g.stroke(); }
+    g.strokeStyle = '#2b3a2e'; g.lineWidth = 6; g.strokeRect(3, 3, W - 6, H - 6);
+    for (const [sx, sy] of [[16, 16], [W - 16, 16], [16, H - 16], [W - 16, H - 16]]) {
+        g.fillStyle = '#9a9a9a'; g.beginPath(); g.arc(sx, sy, 6, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = '#444'; g.lineWidth = 2; g.beginPath(); g.moveTo(sx - 4, sy); g.lineTo(sx + 4, sy); g.stroke();
+    }
+}
+
+function lcd(now) {
+    g.fillStyle = '#070202'; g.strokeStyle = '#3a0f0b'; g.lineWidth = 3;
+    g.beginPath(); g.roundRect(30, 18, 300, 74, 8); g.fill(); g.stroke();
+    let txt = '--:--';
+    let col = '#ff3b2f';
+    if (st.mode === 'ok') { txt = '00:00'; col = '#3dff86'; }
+    else if (st.endAt !== null) {
+        const left = Math.max(0, st.endAt - now);
+        const t = Math.ceil(left / 1000);
+        if (t >= 3600) txt = String(Math.min(99, Math.floor(t / 3600))).padStart(2, '0') + ':' + String(Math.floor((t % 3600) / 60)).padStart(2, '0');
+        else txt = String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
+        if (left < 10000 && Math.floor(now / 250) % 2 === 0) col = '#ff7a6e';
+    }
+    const dw = 34, dh = 50, gap = 62;
+    let x = 52;
+    for (const ch of txt) {
+        if (ch === ':') {
+            const blink = st.endAt === null || Math.floor(now / 500) % 2 === 0;
+            g.fillStyle = blink ? col : 'rgba(255,40,30,0.1)';
+            g.shadowColor = col; g.shadowBlur = blink ? 10 : 0;
+            g.fillRect(x - 4, 38, 7, 7); g.fillRect(x - 4, 62, 7, 7);
+            g.shadowBlur = 0;
+            x += 24;
+        } else { digit(ch, x, 30, dw, dh, col); x += gap; }
+    }
+}
+
+function status(now) {
+    const armed = st.mode !== 'ok';
+    const blink = Math.floor(now / (st.endAt !== null ? 200 : 600)) % 2 === 0;
+    g.fillStyle = armed ? (blink ? '#ff2b2b' : '#4a0b0b') : '#2bff74';
+    g.shadowColor = g.fillStyle; g.shadowBlur = armed && blink ? 16 : 6;
+    g.beginPath(); g.arc(372, 42, 10, 0, Math.PI * 2); g.fill();
+    g.shadowBlur = 0;
+    g.font = 'bold 18px Consolas, monospace'; g.fillStyle = armed ? '#ff6b5b' : '#5dffa0';
+    g.fillText(st.mode === 'ok' ? 'SAFE' : (st.mode === 'boom' ? 'ERR!' : 'ARMED'), 392, 49);
+    g.font = '13px Consolas, monospace'; g.fillStyle = 'rgba(220,220,200,0.55)';
+    g.fillText('PBR-C4 MK2', 360, 80);
+}
+
+function terminals() {
+    g.fillStyle = '#1d1d1d';
+    g.fillRect(40, TOP_Y - 14, 432, 16); g.fillRect(40, BOT_Y - 4, 432, 14);
+    for (const x of WIRE_X) {
+        g.fillStyle = '#b9b9b9'; g.fillRect(x - 11, TOP_Y - 12, 22, 12); g.fillRect(x - 11, BOT_Y - 2, 22, 10);
+        g.fillStyle = '#7a7a7a'; g.beginPath(); g.arc(x, TOP_Y - 6, 3, 0, Math.PI * 2); g.fill(); g.beginPath(); g.arc(x, BOT_Y + 3, 3, 0, Math.PI * 2); g.fill();
+    }
+}
+
+function wirePath(x, sway) {
+    g.beginPath();
+    g.moveTo(x, TOP_Y);
+    g.bezierCurveTo(x + sway, TOP_Y + 40, x - sway, BOT_Y - 40, x, BOT_Y);
+}
+
+function wires(now) {
+    for (let i = 0; i < 5; i++) {
+        const x = WIRE_X[i];
+        const col = st.colors[i] || '#888';
+        const sway = (i % 2 ? 16 : -16);
+        const hov = st.hover === i + 1 && st.mode === 'cut';
+        g.lineCap = 'round';
+        if (st.cut[i]) {
+            const midY = (TOP_Y + BOT_Y) / 2;
+            g.save();
+            g.beginPath(); g.rect(0, 0, W, midY - 9); g.clip();
+            g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 14; wirePath(x, sway); g.stroke();
+            g.strokeStyle = col; g.lineWidth = 10; wirePath(x, sway); g.stroke();
+            g.restore();
+            g.save();
+            g.beginPath(); g.rect(0, midY + 9, W, H); g.clip();
+            g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 14; wirePath(x, sway); g.stroke();
+            g.strokeStyle = col; g.lineWidth = 10; wirePath(x, sway); g.stroke();
+            g.restore();
+            g.fillStyle = '#d8913a';
+            g.fillRect(x - 3, midY - 11, 6, 4); g.fillRect(x - 3, midY + 7, 6, 4);
+            continue;
+        }
+        if (hov) {
+            g.shadowColor = '#ffffff'; g.shadowBlur = 18;
+            g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 18; wirePath(x, sway); g.stroke();
+            g.shadowBlur = 0;
+        }
+        g.strokeStyle = 'rgba(0,0,0,0.55)'; g.lineWidth = 14; wirePath(x, sway); g.stroke();
+        g.strokeStyle = col; g.lineWidth = hov ? 12 : 10; wirePath(x, sway); g.stroke();
+        g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 3; g.save(); g.translate(-3, 0); wirePath(x, sway); g.stroke(); g.restore();
+    }
+}
+
+function overlay(now) {
+    if (st.mode === 'ok' || st.mode === 'boom') {
+        const ok = st.mode === 'ok';
+        g.fillStyle = ok ? 'rgba(6,40,18,0.55)' : 'rgba(90,6,6,0.6)';
+        g.fillRect(0, 100, W, H - 100);
+        g.font = 'bold 44px Consolas, monospace';
+        g.textAlign = 'center';
+        g.fillStyle = ok ? '#5dffa0' : '#ff4b4b';
+        g.shadowColor = g.fillStyle; g.shadowBlur = 20;
+        g.fillText(ok ? 'DISARMED' : 'BOOM', W / 2, 192);
+        g.shadowBlur = 0;
+        g.textAlign = 'left';
+    }
+}
+
+function frame() {
+    if (st.sleep) return;
+    const now = performance.now();
+    board();
+    lcd(now);
+    status(now);
+    terminals();
+    wires(now);
+    overlay(now);
+    requestAnimationFrame(frame);
+}
+
+window.addEventListener('message', e => {
+    const d = e.data || {};
+    if (d.t === 'sleep') { st.sleep = true; return; }
+    if (d.t !== 's') return;
+    if (Array.isArray(d.colors) && d.colors.length) st.colors = d.colors;
+    st.mode = d.mode || 'idle';
+    st.endAt = (typeof d.left === 'number') ? performance.now() + d.left : null;
+    st.hover = d.hover || 0;
+    st.cut = Array.isArray(d.cut) ? d.cut : [];
+    if (st.sleep) { st.sleep = false; requestAnimationFrame(frame); }
+});
+
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

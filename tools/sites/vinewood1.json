@@ -1,0 +1,24 @@
+{
+  "id": "vinewood1",
+  "build_dir": "build/hw1",
+  "parts": [
+    ["hw1_10_bridge01.ydr.xml", [747.465, -23.367, 73.308]],
+    ["hw1_rd_02_17.ydr.xml", [724.708, -7.761, 81.466]],
+    ["hw1_rd_02_17_ovly.ydr.xml", [724.708, -7.761, 81.466]]
+  ],
+  "origin": [747.5, -23.9, 81.5],
+  "angle": -31.3,
+  "s0": -18.0,
+  "s1": 18.0,
+  "chunks": 48,
+  "seed": 20261209,
+  "blast_center": [0.0, 0.0, 0.0],
+  "blast_radius": 16.0,
+  "inner_diffuse": "rsn_mh_wall_concrete_0002",
+  "prefix": "pbr_vw_chunk_",
+  "remnant_w": "pbr_vw_remnant_w",
+  "remnant_e": "pbr_vw_remnant_e",
+  "deck_name": "pbr_vw_deckcol",
+  "ytyp_name": "pbr_vw",
+  "txd": "pbr_vw"
+}
