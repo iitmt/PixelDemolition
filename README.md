@@ -10,7 +10,7 @@ Bridge, tower and dam demolition for FiveM (QBCore). Players plant C4 charges, d
 | `vinewood1` | East Vinewood overpass over the freeway | Bridge collapse |
 | `ocean1` | Zancudo river bridge (Route 1) | Bridge collapse |
 | `tower1` | FIB tower, top floors | Glass shatters, the damaged building shows, fire and smoke |
-| `dam1` | Land Act Dam | The middle of the dam face blows out, a river floods the valley downstream and then drains away |
+| `dam1` | Land Act Dam | The middle of the dam face blows out, a flood runs down the valley and fills the LS river channel slightly over the street, then drains away |
 
 ## Requirements
 - qb-core

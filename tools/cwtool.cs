@@ -1116,6 +1116,86 @@ public static class CwTool
         Console.WriteLine("tris " + objV / 3);
     }
 
+    public static void HeightGrid(float x0, float y0, float x1, float y1, float z0, float z1, float cs, string outFile)
+    {
+        int nx = (int)Math.Ceiling((x1 - x0) / cs), ny = (int)Math.Ceiling((y1 - y0) / cs);
+        var top = new float[nx * ny];
+        var low = new float[nx * ny];
+        for (int i = 0; i < top.Length; i++) { top[i] = -1e9f; low[i] = 1e9f; }
+        var byName = new Dictionary<string, RpfFileEntry>();
+        foreach (var fe in Entries(".ybn", "levels"))
+        {
+            var n = fe.NameLower;
+            if (n.StartsWith("ma@")) continue;
+            RpfFileEntry prev;
+            if (byName.TryGetValue(n, out prev) && prev.Path.ToLowerInvariant().Contains("update") && !fe.Path.ToLowerInvariant().Contains("update")) continue;
+            byName[n] = fe;
+        }
+        var names = new HashSet<string>(byName.Keys);
+        int files = 0, tris = 0;
+        foreach (var kv in byName)
+        {
+            var n = kv.Key;
+            var bare = n.StartsWith("hi@") ? n.Substring(3) : n;
+            if (n.StartsWith("hi@") ? names.Contains("hi@hei_" + bare) : names.Contains("hei_" + bare)) continue;
+            var fe = kv.Value;
+            YbnFile y;
+            try { y = new YbnFile(); y.Load(fe.File.ExtractFile(fe), fe); } catch { continue; }
+            var b = y.Bounds;
+            if (b == null) continue;
+            if (b.BoxMax.X < x0 || b.BoxMin.X > x1 || b.BoxMax.Y < y0 || b.BoxMin.Y > y1 || b.BoxMax.Z < z0 || b.BoxMin.Z > z1) continue;
+            var comp = b as BoundComposite;
+            var kids = new List<Bounds>();
+            if (comp != null && comp.Children != null && comp.Children.data_items != null) kids.AddRange(comp.Children.data_items.Where(c => c != null));
+            else kids.Add(b);
+            files++;
+            foreach (var c in kids)
+            {
+                var g = c as BoundGeometry;
+                if (g == null || g.Polygons == null) continue;
+                foreach (var poly in g.Polygons)
+                {
+                    var t = poly as BoundPolygonTriangle;
+                    if (t == null) continue;
+                    var A = g.GetVertexPos(t.vertIndex1); var B = g.GetVertexPos(t.vertIndex2); var Cc = g.GetVertexPos(t.vertIndex3);
+                    float ux = B.X - A.X, uy = B.Y - A.Y, uz = B.Z - A.Z, vx = Cc.X - A.X, vy = Cc.Y - A.Y, vz = Cc.Z - A.Z;
+                    float nzz = ux * vy - uy * vx;
+                    float nl = (float)Math.Sqrt((uy * vz - uz * vy) * (uy * vz - uz * vy) + (uz * vx - ux * vz) * (uz * vx - ux * vz) + nzz * nzz);
+                    if (Math.Abs(nzz) < 1e-6f || nl < 1e-6f) continue;
+                    bool up = nzz / nl > 0.35f;
+                    float mnx = Math.Min(A.X, Math.Min(B.X, Cc.X)), mxx = Math.Max(A.X, Math.Max(B.X, Cc.X));
+                    float mny = Math.Min(A.Y, Math.Min(B.Y, Cc.Y)), mxy = Math.Max(A.Y, Math.Max(B.Y, Cc.Y));
+                    if (mxx < x0 || mnx > x1 || mxy < y0 || mny > y1) continue;
+                    tris++;
+                    int gx0 = Math.Max(0, (int)Math.Floor((mnx - x0) / cs)), gx1 = Math.Min(nx - 1, (int)Math.Floor((mxx - x0) / cs));
+                    int gy0 = Math.Max(0, (int)Math.Floor((mny - y0) / cs)), gy1 = Math.Min(ny - 1, (int)Math.Floor((mxy - y0) / cs));
+                    float d = (B.Y - Cc.Y) * (A.X - Cc.X) + (Cc.X - B.X) * (A.Y - Cc.Y);
+                    for (int gx = gx0; gx <= gx1; gx++)
+                        for (int gy = gy0; gy <= gy1; gy++)
+                        {
+                            float px = x0 + (gx + 0.5f) * cs, py = y0 + (gy + 0.5f) * cs;
+                            float l1 = ((B.Y - Cc.Y) * (px - Cc.X) + (Cc.X - B.X) * (py - Cc.Y)) / d;
+                            float l2 = ((Cc.Y - A.Y) * (px - Cc.X) + (A.X - Cc.X) * (py - Cc.Y)) / d;
+                            float l3 = 1 - l1 - l2;
+                            if (l1 < -0.02f || l2 < -0.02f || l3 < -0.02f) continue;
+                            float z = l1 * A.Z + l2 * B.Z + l3 * Cc.Z;
+                            if (z < z0 || z > z1) continue;
+                            int i = gy * nx + gx;
+                            if (z > top[i]) top[i] = z;
+                            if (up && z < low[i]) low[i] = z;
+                        }
+                }
+            }
+        }
+        using (var w = new BinaryWriter(File.Create(outFile)))
+        {
+            w.Write(nx); w.Write(ny); w.Write(x0); w.Write(y0); w.Write(cs);
+            foreach (var v in top) w.Write(v);
+            foreach (var v in low) w.Write(v);
+        }
+        Console.WriteLine("grid " + nx + "x" + ny + " files " + files + " tris " + tris);
+    }
+
     public static void DumpBounds(string path)
     {
         var fe = RM.GetEntry(path) as RpfFileEntry;

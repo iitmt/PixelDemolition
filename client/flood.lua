@@ -376,8 +376,10 @@ CreateThread(function()
         for _, st in pairs(sites) do
             if st.active then
                 local t = (GetGameTimer() - st.localStart) / 1000.0
-                local c = holeWorld(st)
-                local near = c and #(pc - c) < FL.range
+                local near = false
+                for _, seg in ipairs(st.data.segments) do
+                    if #(pc - seg.pos) < FL.range then near = true break end
+                end
                 local segState = segStates(st, t)
                 if loadWater(st) then updateWater(st, t, segState) end
                 if t < st.finish and near then
