@@ -48,11 +48,11 @@ State is stored in `data/state.json`: planted charges before detonation, and the
 Everything is in `config.lua`:
 - `Config.Bridges`: per-site origin, axis, breach band, models to hide, demolition points, charge layout, fires and camera shots. Positions use `s` (along the bridge) and `t` (across it).
 - `Config.Heist`: items, models, timings, countdown, laptop range, wire colours, defuse time, the defuse camera, the bomb face (`face`), the laptop screen and camera (`laptopScreen`, `laptopCam`) and the bomb beep (`beep`: sound, range, interval).
-- `Config.Flood`: the dam flood. `speed` is how fast the water front moves down the valley (m/s), `rise` how long each stretch takes to fill, `surge` how much the front overshoots, `peak` when the water starts to go down and `recede` how long that takes. `jets`, `base` and `splashFx` are the water particles, and `soundRange`/`soundVolume` set the rushing water sound.
+- `Config.Flood`: the dam flood. `speed` is how fast the water front moves down the valley (m/s), `rise` how long each stretch takes to fill, `surge` how much the front overshoots, `peak` when the water starts to go down and `recede` how long that takes. `jets`, `base` and `splashFx` are the water particles, `push` sets how hard the current pushes players and cars, and `soundRange`/`soundVolume` set the rushing water sound. In the dam entry, `reservoir` sets the full level, the `dry` level and how long draining takes.
 - `Config.Physics`, `Config.Collapse`, `Config.Fx`, `Config.Shake`: simulation and effects tuning.
 
 ## Dam flood
-The flood is 22 river surfaces (`stream/pbr_flood_*.ydr`) that use the game's own river shader, so the water flows down the valley. They sit under the ground and rise one after another as the water front passes, then sink back. The game's water map is not touched. The positions and timing are in `shared/flood_dam1.lua`.
+The C4 opens a tunnel straight through the dam. The flood is 22 river surfaces (`stream/pbr_flood_*.ydr`) that use the game's own river shader, so the water flows down the valley. Under them sits invisible game water from `data/water_dam1.xml`, so players can swim and dive in it. Each stretch rises as the water front passes and sinks back later, the current pushes players and cars downstream, and the reservoir drains until it is dry. The reservoir stays dry until `/bridgereset dam1`. Positions and timing are in `shared/flood_dam1.lua`.
 
 ## Reset
 `/bridgereset <id>` puts everything back: the original bridge models, the road and its collision, traffic paths, the tower IPL, and the dam water. Planted charges on that site are cleared.

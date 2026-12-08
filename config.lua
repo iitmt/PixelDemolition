@@ -291,14 +291,15 @@ Config.Bridges = {
         label = 'Land Act Dam',
         origin = vector3(1648.0, -20.0, 150.0),
         axisHeading = 22.1,
-        breach = { s0 = 8.0, s1 = 18.0 },
+        breach = { s0 = 8.0, s1 = 32.0 },
         floorZ = 134.0,
         outward = -12.0,
         hide = {
             { model = 'ch3_08_dam_mp003', pos = vector3(1657.831, -23.454, 163.905) },
             { model = 'ch3_08_dam_mp003_lod', pos = vector3(1659.507, -23.455, 163.891) },
             { model = 'ch3_08_dam_mp2_o001', pos = vector3(1660.898, -20.365, 157.246) },
-            { model = 'ch3_08_dam_mp2_01_lod', pos = vector3(1660.898, -20.365, 157.246) }
+            { model = 'ch3_08_dam_mp2_01_lod', pos = vector3(1660.898, -20.365, 157.246) },
+            { model = 'ch3_08_dec90', pos = vector3(1658.741, -17.467, 153.025) }
         },
         hideRadius = 4.0,
         spots = {
@@ -319,6 +320,16 @@ Config.Bridges = {
             { s = 10.0, t = 6.0, z = 10.5 }
         },
         fireTime = 45.0,
+        waterFile = 'data/water_dam1.xml',
+        reservoir = {
+            level = 160.339,
+            dry = 139.5,
+            time = 150.0,
+            points = {
+                vector2(1960.0, 300.0), vector2(1800.0, 300.0), vector2(1720.0, 0.0), vector2(1672.0, 20.0),
+                vector2(1674.0, -30.0), vector2(1666.0, 20.0), vector2(1662.0, 20.0), vector2(1658.0, 20.0)
+            }
+        },
         camera = {
             { pos = vector3(-110.0, 35.0, 8.0), look = vector3(12.0, 0.0, 4.0), fov = 50.0 },
             { pos = vector3(-45.0, -40.0, -8.0), look = vector3(12.0, 0.0, 2.0), fov = 60.0 },
@@ -333,11 +344,12 @@ Config.Flood = {
     speed = 14.0,
     rise = 6.0,
     surge = 0.6,
-    peak = 75.0,
+    peak = 110.0,
     recedeLag = 1.0,
-    recede = 80.0,
+    recede = 70.0,
     range = 900.0,
-    jetTime = 110.0,
+    jetTime = 140.0,
+    push = { enabled = true, speed = 11.0, ped = 0.08, vehicle = 0.05, ragdoll = true, range = 250.0, maxVehicles = 25 },
     jetRot = vector3(0.0, 0.0, 0.0),
     jets = {
         { name = 'water_cannon_jet', u = -3.5, out = 0.5, z = -1.5, scale = 3.0 },

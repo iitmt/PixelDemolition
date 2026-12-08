@@ -17,6 +17,7 @@ files {
     'stream/pbr_fib.ytyp',
     'stream/pbr_dam.ytyp',
     'stream/pbr_flood.ytyp',
+    'data/water_dam1.xml',
     'html/index.html',
     'html/bomb.html',
     'html/laptop.html'

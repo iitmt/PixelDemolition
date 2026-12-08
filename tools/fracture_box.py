@@ -129,8 +129,16 @@ def build_rim(bm, P, N, U, limit, inner_idx):
     nf = [g for g in res["geom"] if isinstance(g, bmesh.types.BMFace)]
     rng = random.Random(C["hole_seed"] + 3)
     t = C["wall_thick"]
+    mid = C.get("hole_mid")
     for v in nv:
-        v.co = v.co - N * (t + rng.uniform(-0.12, 0.18)) + U * rng.uniform(-0.07, 0.07) + Vector((0.0, 0.0, rng.uniform(-0.06, 0.06)))
+        jit = U * rng.uniform(-0.07, 0.07) + Vector((0.0, 0.0, rng.uniform(-0.06, 0.06)))
+        if mid is None:
+            v.co = v.co - N * (t + rng.uniform(-0.12, 0.18)) + jit
+        else:
+            d = (v.co - P).dot(N)
+            over = C.get("hole_overlap", 0.35) + rng.uniform(0.0, 0.25)
+            target = mid + over if d < mid else mid - over
+            v.co = v.co + N * (target - d) + U * rng.uniform(-0.18, 0.18) + Vector((0.0, 0.0, rng.uniform(-0.18, 0.18)))
     uv_layers = list(bm.loops.layers.uv.values())
     col_layers = list(bm.loops.layers.color.values()) + list(bm.loops.layers.float_color.values())
     scale = C["uv_scale"]

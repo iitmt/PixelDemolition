@@ -3,6 +3,7 @@ Flood = {}
 local FL = Config.Flood
 local resName = GetCurrentResourceName()
 local sites = {}
+local loadedFor = nil
 
 local function clamp(v, a, b)
     if v < a then return a end
@@ -29,6 +30,12 @@ local function holeWorld(st)
     return vector3(O.x + hole.center.x, O.y + hole.center.y, O.z + hole.center.z), hole.normal
 end
 
+local function quadLevel(q)
+    local a, b = GetWaterQuadLevel(q)
+    if type(a) == 'boolean' or a == 1 or a == 0 then return b end
+    return a
+end
+
 local function segTimes(s)
     local arrive = FL.delay + s / FL.speed
     local recede = FL.peak + s / FL.speed * FL.recedeLag
@@ -53,6 +60,13 @@ local function endTime(st)
     return last + FL.recede + 2.0
 end
 
+local function reservoirLevel(st, t)
+    local R = st.def.reservoir
+    if not R then return nil end
+    local p = clamp((t - FL.delay) / R.time, 0.0, 1.0)
+    return R.level - (R.level - R.dry) * smooth(p)
+end
+
 local function loadModel(name)
     local hash = GetHashKey(name)
     if not IsModelInCdimage(hash) then return nil end
@@ -61,6 +75,80 @@ local function loadModel(name)
     while not HasModelLoaded(hash) and GetGameTimer() < t do Wait(0) end
     if not HasModelLoaded(hash) then return nil end
     return hash
+end
+
+local function findQuads(st)
+    st.qidx = {}
+    for i, q in ipairs(st.data.quads or {}) do
+        local w = GetWaterQuadAtCoords((q[1] + q[2]) * 0.5, (q[3] + q[4]) * 0.5)
+        if w and w >= 0 then st.qidx[i] = w end
+    end
+    st.res = {}
+    local R = st.def.reservoir
+    if R then
+        local seen = {}
+        for _, p in ipairs(R.points) do
+            local w = GetWaterQuadAtCoords(p.x, p.y)
+            if w and w >= 0 and not seen[w] then
+                local lvl = quadLevel(w)
+                if lvl and math.abs(lvl - R.level) < 0.3 then
+                    seen[w] = true
+                    st.res[#st.res + 1] = w
+                end
+            end
+        end
+    end
+    st.qlast = {}
+end
+
+local function loadWater(st)
+    if loadedFor == st.id then return true end
+    if not st.def.waterFile then return false end
+    if not LoadWaterFromPath(resName, st.def.waterFile) then
+        if not st.waterWarned then
+            print(('^3[PixelDemolition] could not load %s^7'):format(st.def.waterFile))
+            st.waterWarned = true
+        end
+        return false
+    end
+    loadedFor = st.id
+    findQuads(st)
+    return true
+end
+
+local function unloadWater()
+    if not loadedFor then return end
+    ResetWater()
+    loadedFor = nil
+    for _, st in pairs(sites) do
+        st.qidx = nil
+        st.res = nil
+        st.qlast = nil
+    end
+end
+
+local function setQuad(st, key, w, lvl)
+    local last = st.qlast[key]
+    if last and math.abs(last - lvl) < 0.01 then return end
+    SetWaterQuadLevel(w, lvl)
+    st.qlast[key] = lvl
+end
+
+local function updateWater(st, t, segState)
+    if not st.qidx then return end
+    for i, q in ipairs(st.data.quads) do
+        local w = st.qidx[i]
+        if w then
+            local s = segState[q[6]]
+            local lvl = s and (q[5] - s.hide * (1.0 - s.a) + s.surge) or (q[5] - 40.0)
+            if s and s.a <= 0.002 then lvl = q[5] - 40.0 end
+            setQuad(st, i, w, lvl)
+        end
+    end
+    local rl = reservoirLevel(st, t)
+    if rl then
+        for _, w in ipairs(st.res) do setQuad(st, 'r' .. w, w, rl) end
+    end
 end
 
 local function spawnSegments(st)
@@ -104,14 +192,23 @@ local function despawnSegments(st)
     st.vis = nil
 end
 
-local function updateSegments(st, t)
+local function segStates(st, t)
+    local out = {}
+    for i, seg in ipairs(st.data.segments) do
+        local a, surge = segAmount(t, seg)
+        out[i] = { a = a, surge = surge, hide = seg.hide }
+    end
+    return out
+end
+
+local function updateSegments(st, segState)
     if not st.ents then return end
     for i, seg in ipairs(st.data.segments) do
         local e = st.ents[i]
         if e and DoesEntityExist(e) then
-            local a, surge = segAmount(t, seg)
-            local z = seg.pos.z - seg.hide * (1.0 - a) + surge
-            local vis = a > 0.002
+            local s = segState[i]
+            local z = seg.pos.z - seg.hide * (1.0 - s.a) + s.surge
+            local vis = s.a > 0.002
             if st.lastZ[i] == nil or math.abs(st.lastZ[i] - z) > 0.004 then
                 SetEntityCoordsNoOffset(e, seg.pos.x, seg.pos.y, z, false, false, false)
                 st.lastZ[i] = z
@@ -119,6 +216,58 @@ local function updateSegments(st, t)
             if vis ~= st.vis[i] then
                 SetEntityVisible(e, vis, false)
                 st.vis[i] = vis
+            end
+        end
+    end
+end
+
+local function segmentAt(st, x, y)
+    for i, seg in ipairs(st.data.segments) do
+        if x >= seg.min.x and x <= seg.max.x and y >= seg.min.y and y <= seg.max.y then return i, seg end
+    end
+end
+
+local function pushEntity(e, dir, speed, k, frontHit)
+    local v = GetEntityVelocity(e)
+    local tx, ty = dir.x * speed, dir.y * speed
+    SetEntityVelocity(e, v.x + (tx - v.x) * k, v.y + (ty - v.y) * k, v.z + (frontHit and 0.6 or 0.0))
+end
+
+local function pushAll(st, t, segState)
+    local P = FL.push
+    if not P or not P.enabled then return end
+    local ped = PlayerPedId()
+    local function current(x, y)
+        local i, seg = segmentAt(st, x, y)
+        if not i then return nil end
+        local s = segState[i]
+        if s.a < 0.12 then return nil end
+        local arrive = segTimes(seg.s)
+        return seg, s.a, (t - arrive) < FL.rise * 1.3
+    end
+    local pp = GetEntityCoords(ped)
+    if IsEntityInWater(ped) then
+        local seg, a, front = current(pp.x, pp.y)
+        if seg then
+            local veh = GetVehiclePedIsIn(ped, false)
+            if veh == 0 then
+                if front and P.ragdoll and GetGameTimer() > (st.nextRagdoll or 0) then
+                    st.nextRagdoll = GetGameTimer() + 4000
+                    SetPedToRagdoll(ped, 2500, 3500, 0, false, false, false)
+                end
+                pushEntity(ped, seg.dir, P.speed * a, P.ped, front)
+            end
+        end
+    end
+    local n = 0
+    for _, v in ipairs(GetGamePool('CVehicle')) do
+        if n >= P.maxVehicles then break end
+        local c = GetEntityCoords(v)
+        if (c.x - pp.x) ^ 2 + (c.y - pp.y) ^ 2 < P.range ^ 2 and IsEntityInWater(v) and (not NetworkGetEntityIsNetworked(v) or NetworkHasControlOfEntity(v)) then
+            local seg, a, front = current(c.x, c.y)
+            if seg then
+                pushEntity(v, seg.dir, P.speed * a, P.vehicle, front)
+                n = n + 1
             end
         end
     end
@@ -175,13 +324,12 @@ local function splashes(st, t, pc)
     end
 end
 
-local function rushVolume(st, t, pc)
+local function rushVolume(st, t, pc, segState)
     local c = holeWorld(st)
     if not c then return 0.0 end
     local best = #(pc - c)
-    for _, seg in ipairs(st.data.segments) do
-        local a = segAmount(t, seg)
-        if a > 0.05 then
+    for i, seg in ipairs(st.data.segments) do
+        if segState[i].a > 0.05 then
             local d = #(pc - seg.pos)
             if d < best then best = d end
         end
@@ -199,6 +347,7 @@ function Flood.Start(id, localStart)
     st.localStart = localStart
     st.active = true
     st.finish = endTime(st)
+    st.qlast = {}
     sites[id] = st
 end
 
@@ -208,11 +357,13 @@ function Flood.Stop(id)
     st.active = false
     stopJets(st)
     despawnSegments(st)
+    if loadedFor == id then unloadWater() end
     SendNUIMessage({ action = 'rush', vol = 0.0 })
 end
 
 function Flood.Shutdown()
     for id in pairs(sites) do Flood.Stop(id) end
+    unloadWater()
 end
 
 CreateThread(function()
@@ -227,16 +378,20 @@ CreateThread(function()
                 local t = (GetGameTimer() - st.localStart) / 1000.0
                 local c = holeWorld(st)
                 local near = c and #(pc - c) < FL.range
+                local segState = segStates(st, t)
+                if loadWater(st) then updateWater(st, t, segState) end
                 if t < st.finish and near then
                     sleep = 0
                     if not st.ents and not st.spawning then CreateThread(function() spawnSegments(st) end) end
-                    updateSegments(st, t)
+                    updateSegments(st, segState)
+                    pushAll(st, t, segState)
                     if t < FL.jetTime then startJets(st) else stopJets(st) end
                     splashes(st, t, pc)
-                    anyRush = math.max(anyRush, rushVolume(st, t, pc))
+                    anyRush = math.max(anyRush, rushVolume(st, t, pc, segState))
                 else
                     stopJets(st)
                     despawnSegments(st)
+                    if t < st.finish then sleep = math.min(sleep, 250) end
                 end
             end
         end
