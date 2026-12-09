@@ -57,7 +57,7 @@ local function load()
                     }
                 end
             end
-            debug(('%s loaded: broken=%s charges=%d'):format(id, tostring(s.active), #(d.charges or {})))
+            print(("[PixelDemolition] " .. '%s loaded: broken=%s charges=%d'):format(id, tostring(s.active), #(d.charges or {})))
         end
     end
 end
@@ -297,7 +297,7 @@ RegisterNetEvent('pbr:plant', function(id, spot, coords, heading, normal)
     local n, total = chargeCount(s), #s.def.spots
     notify(src, ('C4 armed (%d/%d). Fuse: %d hours.%s'):format(n, total, H.fuseHours, n >= total and ' Detonate it from a laptop.' or ''), 'success')
     alertPolice(('Explosive charge detected at %s. Danger zone marked on the map.'):format(s.def.label or id))
-    debug(('%s charge %d planted by %s (%d/%d)'):format(id, spot, citizenId(src), n, total))
+    print(("[PixelDemolition] " .. '%s charge %d planted by %s (%d/%d)'):format(id, spot, citizenId(src), n, total))
 end)
 
 RegisterNetEvent('pbr:detonate', function(id)
@@ -342,7 +342,7 @@ local function blowCharge(id, spot, src)
     save()
     sync()
     TriggerClientEvent('pbr:chargeBlast', -1, c.x, c.y, c.z, src)
-    debug(('%s charge %d detonated by a wrong wire (%s)'):format(id, spot, citizenId(src)))
+    print(("[PixelDemolition] " .. '%s charge %d detonated by a wrong wire (%s)'):format(id, spot, citizenId(src)))
     if H.wrongWireDestroys then
         local others = {}
         for _, o in pairs(s.charges) do others[#others + 1] = o end
@@ -396,7 +396,7 @@ RegisterNetEvent('pbr:cutWire', function(id, spot, wire)
         sync()
         if H.returnC4OnDefuse then giveItem(src, IT.c4, 1) end
         notify(src, cancelled and 'Charge defused. Detonation aborted!' or 'Charge defused.', 'success')
-        debug(('%s charge %d defused by %s'):format(id, spot, citizenId(src)))
+        print(("[PixelDemolition] " .. '%s charge %d defused by %s'):format(id, spot, citizenId(src)))
     else
         TriggerClientEvent('pbr:wiresResult', src, false)
         if H.consumeDefuseItem and H.defuseItem then takeItem(src, H.defuseItem, 1) end
