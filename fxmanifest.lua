@@ -36,6 +36,7 @@ client_scripts {
     'client/interact.lua',
     'client/heist.lua',
     'client/barrier.lua'
+    'client/iconshot.lua'
 }
 
 server_scripts {
