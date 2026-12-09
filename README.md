@@ -2,9 +2,9 @@
 
 A demolition heist for QBCore servers. Plant C4 on a bridge, set it off from a laptop, and watch the span come apart. Pieces fall with physics, there's fire, smoke and dust, and the bridge stays broken (even through restarts) until an admin puts it back.
 
-[![Watch the demo](media/thumb.jpg)](media/demo.mp4)
+[![Watch the demo](docs/thumb.jpg)](https://iitmt.github.io/PixelDemolition/)
 
-▶ [Watch the demo (1:19)](media/demo.mp4)
+▶ [Watch the demo (1:19)](https://iitmt.github.io/PixelDemolition/)
 
 ## What's in it
 
