@@ -24,8 +24,8 @@ Bridge and tower demolition for FiveM (QBCore). Players plant C4 charges, detona
 4. Restart the whole server (not just `ensure`). The resource is flagged `this_is_a_map` because it replaces map collision, so clients also need a full reconnect after installing or updating it.
 
 ## Player flow
-1. Bring `c4_bomb` items to a site. Armed charges beep and blink, and every player near them hears the beep. Each bridge has two demolition points, the FIB tower and the Alta tower roof have one each.
-2. Hold **E** at a demolition point. Your character drops the bag, takes the C4 out, presses it onto the wall and wires it. Every charge starts an 18-hour fuse: its display shows the time left as `HH:MM:SS`, and the same time floats above the charge when you are close. If a fuse runs out, the charges go off by themselves (with every point armed, the site comes down).
+1. Bring `c4_bomb` items to a site. While you carry one, every free demolition point within 250 m shows a marker with the site name, the point number and the distance, and you get a notification when you get close to a site. Armed charges beep and blink, and every player near them hears the beep. Each bridge has two demolition points, the FIB tower and the Alta tower roof have one each.
+2. Hold **E** at a demolition point. Your character drops the bag, takes the C4 out, presses it onto the wall and wires it. Every charge starts an 18-hour fuse: its display shows the time left as `HH:MM:SS`. If a fuse runs out, the charges go off by themselves (with every point armed, the site comes down).
    - Police see a C4 blip and a red danger zone on the map for every site with planted charges, and get a notification when one is planted. The zone flashes during a countdown.
 3. When every point is armed, use `hack_laptop` within range. The laptop is placed on the ground and the camera moves onto its screen, which works like a small desktop with a mouse and keyboard:
    - **Terminal**: type `scan`, `connect <id>`, `status`, then `detonate` and `CONFIRM`. A countdown starts with blinking lights and beeps. `help` lists every command.
@@ -58,7 +58,7 @@ State is stored in `data/state.json`: planted charges before detonation, and the
 Everything is in `config.lua`:
 - `Config.Bridges`: per-site origin, axis, breach band, models to hide, demolition points, charge layout, fires and camera shots. Positions use `s` (along the bridge) and `t` (across it).
 - `Config.Heist`: items, models, timings, countdown, laptop range, wire colours, defuse time, the defuse camera, the bomb face (`face`), the laptop screen and camera (`laptopScreen`, `laptopCam`) and the bomb beep (`beep`: sound, range, interval).
-- `Config.Heist.fuseHours`: fuse length per charge (default 18). `timerText`: the floating timer above a charge.
+- `Config.Heist.fuseHours`: fuse length per charge (default 18). `spotMarker`: range, size and count of the plant-point markers shown to C4 carriers.
 - `Config.Alert`: who sees the C4 blip and danger zone (`everyone`, `jobs`, `leoType`, `requireDuty`), its sprite and the zone radius.
 - `Config.Barrier`: barrier models, placement distance, rotation steps and the per-officer limit.
 - `Config.Sound`: volume and range of the explosion boom. It is delayed by distance, like real sound.

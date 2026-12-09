@@ -22,7 +22,7 @@ Config.Heist = {
     bagModel = 'hei_p_m_bag_var22_arm_s',
     handAttach = { bone = 28422, pos = vector3(0.0, 0.0, 0.0), rot = vector3(0.0, 0.0, 200.0) },
     fuseHours = 18,
-    timerText = { distance = 14.0, height = 0.45, scale = 0.42 },
+    spotMarker = { distance = 250.0, hideDistance = 2.4, slots = 3, lift = 0.9, refDistance = 6.0, minSize = 0.045, maxSize = 0.11 },
     wallReach = 6.0,
     wallHeight = 0.8,
     wallBack = 0.08,

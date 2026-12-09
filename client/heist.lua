@@ -35,10 +35,6 @@ function PbrIsPolice(rules)
     return true
 end
 
-local function fmtClock(ms)
-    local t = math.max(0, math.ceil(ms / 1000))
-    return ('%02d:%02d:%02d'):format(math.floor(t / 3600), math.floor((t % 3600) / 60), t % 60)
-end
 
 local function loadModel(model)
     local h = type(model) == 'number' and model or GetHashKey(model)
@@ -819,6 +815,17 @@ RegisterNetEvent('pbr:heist', function(payload)
     end
 end)
 
+local function emptySpotPos(bb, ii)
+    local sp = bb.spots[ii]
+    local rx, ry, rz = BridgeWorld(bb, sp.s, sp.t, sp.z or 0.0)
+    local rough = vector3(rx, ry, rz)
+    if #(GetEntityCoords(PlayerPedId()) - rough) > 60.0 then return rough end
+    local a = wallAnchor(bb, ii)
+    if a then return a.pos end
+    local g = spotGround(bb, ii)
+    return vector3(g.x, g.y, g.z + 0.6)
+end
+
 local function registerPoints()
     for _, b in ipairs(Config.Bridges) do
         for i in ipairs(b.spots) do
@@ -828,14 +835,7 @@ local function registerPoints()
                 coords = function()
                     local c = hs[bb.id].charges[ii]
                     if c then return vector3(c.x, c.y, c.z + (c.nx and 0.0 or 0.35)) end
-                    local sp = bb.spots[ii]
-                    local rx, ry, rz = BridgeWorld(bb, sp.s, sp.t, sp.z or 0.0)
-                    local rough = vector3(rx, ry, rz)
-                    if #(GetEntityCoords(PlayerPedId()) - rough) > 60.0 then return rough end
-                    local a = wallAnchor(bb, ii)
-                    if a then return a.pos end
-                    local g = spotGround(bb, ii)
-                    return vector3(g.x, g.y, g.z + 0.6)
+                    return emptySpotPos(bb, ii)
                 end,
                 options = {
                     {
@@ -920,24 +920,97 @@ CreateThread(function()
     end
 end)
 
-local function timerLabel(st, c, d)
-    local nowMs = GetGameTimer()
-    local left = st.countdownEnd and (st.countdownEnd - nowMs) or (c.fuseEnd and (c.fuseEnd - nowMs)) or nil
-    if not left then return end
-    local T = H.timerText
-    local ok, sx, sy = GetScreenCoordFromWorldCoord(c.x + (c.nx or 0.0) * 0.15, c.y + (c.ny or 0.0) * 0.15, c.z + T.height)
-    if not ok then return end
-    local sc = T.scale * math.max(0.55, 1.0 - d / (T.distance * 1.6))
-    local red = st.countdownEnd or left < 600000
-    SetTextFont(4)
-    SetTextScale(sc, sc)
-    SetTextColour(255, red and 60 or 90, red and 50 or 80, 240)
-    SetTextOutline()
-    SetTextCentre(true)
-    BeginTextCommandDisplayText('STRING')
-    AddTextComponentSubstringPlayerName(fmtClock(left))
-    EndTextCommandDisplayText(sx, sy)
+local SM = H.spotMarker
+local markers = {}
+local spotNotified = {}
+
+local function markerSlot(i)
+    local m = markers[i]
+    if m then return m end
+    local dui = CreateDui(('nui://%s/html/spot.html'):format(GetCurrentResourceName()), 512, 512)
+    if not dui or dui == 0 then return nil end
+    local txd = 'pbr_spot_' .. i
+    CreateRuntimeTextureFromDuiHandle(CreateRuntimeTxd(txd), 'm', GetDuiHandle(dui))
+    m = { dui = dui, txd = txd, sig = nil, born = GetGameTimer(), sleeping = false }
+    markers[i] = m
+    return m
 end
+
+local function sleepMarker(m)
+    if m.sleeping then return end
+    SendDuiMessage(m.dui, json.encode({ t = 'sleep' }))
+    m.sleeping = true
+    m.sig = nil
+end
+
+CreateThread(function()
+    while true do
+        local sleep = 700
+        local ped = PlayerPedId()
+        local pc = GetEntityCoords(ped)
+        local list = {}
+        if inv.c4 and not busy and not IsPauseMenuActive() and not IsEntityDead(ped) then
+            for _, b in ipairs(Config.Bridges) do
+                local st = hs[b.id]
+                local siteNear = false
+                if not st.broken and not st.countdownEnd then
+                    for i, sp in ipairs(b.spots) do
+                        if not st.charges[i] then
+                            local rx, ry, rz = BridgeWorld(b, sp.s, sp.t, sp.z or 0.0)
+                            local rd = #(pc - vector3(rx, ry, rz))
+                            if rd < SM.distance then
+                                list[#list + 1] = { b = b, i = i, rd = rd }
+                                siteNear = true
+                            end
+                        end
+                    end
+                end
+                if siteNear and not spotNotified[b.id] then
+                    spotNotified[b.id] = true
+                    notify(('Demolition points marked nearby: %s'):format(b.label or b.id), 'primary')
+                    PlaySoundFrontend(-1, 'Beep_Red', 'DLC_HEIST_HACKING_SNAKE_SOUNDS', true)
+                elseif not siteNear and spotNotified[b.id] then
+                    local c = BridgeCenter(b)
+                    if #(pc - c) > SM.distance + 80.0 then spotNotified[b.id] = nil end
+                end
+            end
+        end
+        table.sort(list, function(x, y) return x.rd < y.rd end)
+        local aspect = GetAspectRatio(false)
+        local nowMs = GetGameTimer()
+        for slot = 1, SM.slots do
+            local e = list[slot]
+            local m = markers[slot]
+            local drawn = false
+            if e then
+                local pos = emptySpotPos(e.b, e.i)
+                local d = #(pc - pos)
+                if d > SM.hideDistance then
+                    m = m or markerSlot(slot)
+                    if m then
+                        sleep = 0
+                        local sig = e.b.id .. ':' .. e.i .. ':' .. math.floor(d)
+                        if sig ~= m.sig and nowMs - m.born > 400 then
+                            SendDuiMessage(m.dui, json.encode({ t = 's', label = e.b.label or e.b.id, dist = math.floor(d), idx = e.i, total = #e.b.spots }))
+                            m.sig = sig
+                            m.sleeping = false
+                        end
+                        local ok, sx, sy = GetScreenCoordFromWorldCoord(pos.x, pos.y, pos.z + SM.lift)
+                        if ok then
+                            local f = math.min(1.0, math.max(0.0, (d - SM.hideDistance) / 3.0))
+                            local w = math.max(SM.minSize, math.min(SM.maxSize, SM.maxSize * (SM.refDistance / math.max(d, SM.refDistance)) ^ 0.45))
+                            local h = w * aspect
+                            DrawSprite(m.txd, 'm', sx, sy - h * 0.5, w, h, 0.0, 255, 255, 255, math.floor(235 * f))
+                        end
+                        drawn = true
+                    end
+                end
+            end
+            if not drawn and m then sleepMarker(m) end
+        end
+        Wait(sleep)
+    end
+end)
 
 CreateThread(function()
     while true do
@@ -965,10 +1038,6 @@ CreateThread(function()
                     end
                 elseif f then
                     sleepFace(f)
-                end
-                if d and d < H.timerText.distance and not (wires.open and wires.id == b.id and wires.spot == spot) then
-                    sleep = 0
-                    timerLabel(st, c, d)
                 end
             end
         end
@@ -1050,6 +1119,7 @@ AddEventHandler('onResourceStop', function(res)
     stopWireCam()
     removeTool()
     for _, f in pairs(faces) do DestroyDui(f.dui) end
+    for _, m in pairs(markers) do DestroyDui(m.dui) end
     for id in pairs(alertBlips) do clearAlert(id) end
     clearAllProps()
 end)

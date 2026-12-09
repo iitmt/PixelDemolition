@@ -6,7 +6,7 @@ this_is_a_map 'yes'
 name 'PixelDemolition'
 author 'TMT'
 description 'Bridge and tower demolition: C4 charges, laptop detonation, wire-cut defuse, breach collapse, rooftop blast, 18h fuses, police alerts and barriers, persistent state'
-version '1.6.0'
+version '1.6.1'
 
 ui_page 'html/index.html'
 
@@ -17,6 +17,7 @@ files {
     'stream/pbr_fib.ytyp',
     'html/index.html',
     'html/bomb.html',
+    'html/spot.html',
     'html/laptop.html'
 }
 
