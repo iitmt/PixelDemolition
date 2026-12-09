@@ -7,3 +7,4 @@ tools/__pycache__/
 *.mp4
 *.mkv
 data/barriers.json
+!media/demo.mp4
