@@ -17,7 +17,6 @@ files {
     'stream/pbr_fib.ytyp',
     'html/index.html',
     'html/bomb.html',
-    'html/spot.html',
     'html/laptop.html'
 }
 

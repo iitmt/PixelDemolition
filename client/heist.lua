@@ -921,26 +921,14 @@ CreateThread(function()
 end)
 
 local SM = H.spotMarker
-local markers = {}
 local spotNotified = {}
+local lastSpots = nil
 
-local function markerSlot(i)
-    local m = markers[i]
-    if m then return m end
-    local dui = CreateDui(('nui://%s/html/spot.html'):format(GetCurrentResourceName()), 512, 512)
-    if not dui or dui == 0 then return nil end
-    local txd = 'pbr_spot_' .. i
-    CreateRuntimeTextureFromDuiHandle(CreateRuntimeTxd(txd), 'm', GetDuiHandle(dui))
-    m = { dui = dui, txd = txd, sig = nil, born = GetGameTimer(), sleeping = false }
-    markers[i] = m
-    return m
-end
-
-local function sleepMarker(m)
-    if m.sleeping then return end
-    SendDuiMessage(m.dui, json.encode({ t = 'sleep' }))
-    m.sleeping = true
-    m.sig = nil
+local function sendSpots(list)
+    local key = json.encode(list)
+    if key == lastSpots then return end
+    lastSpots = key
+    SendNUIMessage({ action = 'spots', list = list })
 end
 
 CreateThread(function()
@@ -948,7 +936,7 @@ CreateThread(function()
         local sleep = 700
         local ped = PlayerPedId()
         local pc = GetEntityCoords(ped)
-        local list = {}
+        local cand = {}
         if inv.c4 and not busy and not IsPauseMenuActive() and not IsEntityDead(ped) then
             for _, b in ipairs(Config.Bridges) do
                 local st = hs[b.id]
@@ -959,7 +947,7 @@ CreateThread(function()
                             local rx, ry, rz = BridgeWorld(b, sp.s, sp.t, sp.z or 0.0)
                             local rd = #(pc - vector3(rx, ry, rz))
                             if rd < SM.distance then
-                                list[#list + 1] = { b = b, i = i, rd = rd }
+                                cand[#cand + 1] = { b = b, i = i, rd = rd }
                                 siteNear = true
                             end
                         end
@@ -968,46 +956,24 @@ CreateThread(function()
                 if siteNear and not spotNotified[b.id] then
                     spotNotified[b.id] = true
                     notify(('Demolition points marked nearby: %s'):format(b.label or b.id), 'primary')
-                    PlaySoundFrontend(-1, 'Beep_Red', 'DLC_HEIST_HACKING_SNAKE_SOUNDS', true)
-                elseif not siteNear and spotNotified[b.id] then
-                    local c = BridgeCenter(b)
-                    if #(pc - c) > SM.distance + 80.0 then spotNotified[b.id] = nil end
+                elseif not siteNear and spotNotified[b.id] and #(pc - BridgeCenter(b)) > SM.distance + 80.0 then
+                    spotNotified[b.id] = nil
                 end
             end
         end
-        table.sort(list, function(x, y) return x.rd < y.rd end)
-        local aspect = GetAspectRatio(false)
-        local nowMs = GetGameTimer()
-        for slot = 1, SM.slots do
-            local e = list[slot]
-            local m = markers[slot]
-            local drawn = false
-            if e then
-                local pos = emptySpotPos(e.b, e.i)
-                local d = #(pc - pos)
-                if d > SM.hideDistance then
-                    m = m or markerSlot(slot)
-                    if m then
-                        sleep = 0
-                        local sig = e.b.id .. ':' .. e.i .. ':' .. math.floor(d)
-                        if sig ~= m.sig and nowMs - m.born > 400 then
-                            SendDuiMessage(m.dui, json.encode({ t = 's', label = e.b.label or e.b.id, dist = math.floor(d), idx = e.i, total = #e.b.spots }))
-                            m.sig = sig
-                            m.sleeping = false
-                        end
-                        local ok, sx, sy = GetScreenCoordFromWorldCoord(pos.x, pos.y, pos.z + SM.lift)
-                        if ok then
-                            local f = math.min(1.0, math.max(0.0, (d - SM.hideDistance) / 3.0))
-                            local w = math.max(SM.minSize, math.min(SM.maxSize, SM.maxSize * (SM.refDistance / math.max(d, SM.refDistance)) ^ 0.45))
-                            local h = w * aspect
-                            DrawSprite(m.txd, 'm', sx, sy - h * 0.5, w, h, 0.0, 255, 255, 255, math.floor(235 * f))
-                        end
-                        drawn = true
-                    end
+        local out = {}
+        for _, e in ipairs(cand) do
+            local pos = emptySpotPos(e.b, e.i)
+            local d = #(pc - pos)
+            if d > SM.hideDistance then
+                sleep = 0
+                local ok, sx, sy = GetScreenCoordFromWorldCoord(pos.x, pos.y, pos.z)
+                if ok then
+                    out[#out + 1] = { x = math.floor(sx * 1000) / 1000, y = math.floor(sy * 1000) / 1000, d = math.floor(d) }
                 end
             end
-            if not drawn and m then sleepMarker(m) end
         end
+        sendSpots(out)
         Wait(sleep)
     end
 end)
@@ -1119,7 +1085,7 @@ AddEventHandler('onResourceStop', function(res)
     stopWireCam()
     removeTool()
     for _, f in pairs(faces) do DestroyDui(f.dui) end
-    for _, m in pairs(markers) do DestroyDui(m.dui) end
+    SendNUIMessage({ action = 'spots', list = {} })
     for id in pairs(alertBlips) do clearAlert(id) end
     clearAllProps()
 end)
