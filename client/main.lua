@@ -116,22 +116,6 @@ end
 
 local shakeState = { shaking = false }
 
-function PbrBoom(x, y, z, power, range)
-    local S = Config.Sound
-    range = range or S.range
-    local p = camPos()
-    local d = sqrt(dist2(p.x, p.y, p.z, x, y, z))
-    if d >= range then return end
-    local n = d / range
-    SendNUIMessage({
-        action = 'boom',
-        vol = S.volume * (1.0 - n) ^ 1.3,
-        far = n,
-        power = power or 1.0,
-        delay = math.floor(math.min(2500, d / 343.0 * 1000.0))
-    })
-end
-
 local function blastShake(x, y, z)
     if not Config.Shake.enabled then return end
     local f = falloff(x, y, z)
@@ -786,7 +770,6 @@ local function createBridge(def, data)
         fx('smoke', x, y, z, 1.0)
         fx('concrete', x, y, z, 1.5)
         blastShake(x, y, z)
-        PbrBoom(x, y, z, i == 1 and 1.0 or 0.75)
         if i == 1 then shatter() end
         if not S.hurt then
             S.hurt = true

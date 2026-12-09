@@ -20,7 +20,7 @@ Config.Items = {
 Config.Heist = {
     c4Model = 'prop_ld_bomb',
     bagModel = 'hei_p_m_bag_var22_arm_s',
-    backBag = { model = 'p_michael_backpack_s', bone = 24818, pos = vector3(0.07, -0.11, -0.05), rot = vector3(0.0, 90.0, 175.0), distance = 120.0 },
+    backBag = { drawable = 45, femaleDrawable = 45, texture = 0 },
     handAttach = { bone = 28422, pos = vector3(0.0, 0.0, 0.0), rot = vector3(0.0, 0.0, 200.0) },
     fuseHours = 18,
     spotMarker = { distance = 250.0, hideDistance = 7.0 },
@@ -85,12 +85,6 @@ Config.Barrier = {
         { model = 'prop_barier_conc_02a', label = 'Concrete Block' },
         { model = 'prop_roadcone02a', label = 'Traffic Cone' }
     }
-}
-
-Config.Sound = {
-    volume = 1.0,
-    range = 1400.0,
-    chargeRange = 500.0
 }
 
 Config.Interact = {

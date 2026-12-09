@@ -9,6 +9,7 @@ local anchorCache = {}
 local inv = { c4 = false, defuse = false }
 local busy = false
 local planting = false
+local wearBag
 local laptop = { open = false, prop = nil, dui = nil, cam = nil }
 local LAP_W, LAP_H = 1024, 612
 local wires = { open = false, hold = false, locked = false, id = nil, spot = nil, c = nil, cam = nil, cut = {}, hover = 0, result = nil, deadline = nil }
@@ -247,7 +248,7 @@ local function plant(b, i)
     Wait(700)
 
     planting = true
-    LocalPlayer.state:set('pbrBag', false, true)
+    wearBag(false)
     local scene, bag, hand = nil, nil, nil
     local dict = H.placeAnim.dict
     local bagHash, c4Hash = loadModel(H.bagModel), loadModel(H.c4Model)
@@ -608,7 +609,6 @@ RegisterNetEvent('pbr:chargeBlast', function(x, y, z, host)
         ShakeGameplayCam('LARGE_EXPLOSION_SHAKE', 2.2 * f)
         SetPadShake(0, 700, math.floor(255 * f))
     end
-    PbrBoom(x, y, z, 0.7, Config.Sound.chargeRange)
     UseParticleFxAssetNextCall('core')
     StartParticleFxNonLoopedAtCoord('exp_grd_grenade_smoke', x, y, z, 0.0, 0.0, 0.0, 2.5, false, false, false)
 end)
@@ -870,51 +870,33 @@ CreateThread(function()
     while true do
         inv.c4 = QBCore.Functions.HasItem(IT.c4)
         inv.defuse = (not H.defuseItem) or QBCore.Functions.HasItem(H.defuseItem)
-        local want = inv.c4 and not planting
-        if (LocalPlayer.state.pbrBag or false) ~= want then LocalPlayer.state:set('pbrBag', want, true) end
         Wait(1000)
     end
 end)
 
-local backBags = {}
+local bagSaved = nil
 
-local function dropBag(sid)
-    local b = backBags[sid]
-    if b and DoesEntityExist(b.e) then DeleteObject(b.e) end
-    backBags[sid] = nil
+wearBag = function(on)
+    local BB = H.backBag
+    local ped = PlayerPedId()
+    local model = GetEntityModel(ped)
+    local female = model == GetHashKey('mp_f_freemode_01')
+    if not female and model ~= GetHashKey('mp_m_freemode_01') then return end
+    local drawable = female and BB.femaleDrawable or BB.drawable
+    if bagSaved and (bagSaved.ped ~= ped or GetPedDrawableVariation(ped, 5) ~= drawable) then bagSaved = nil end
+    if on and not bagSaved then
+        bagSaved = { ped = ped, d = GetPedDrawableVariation(ped, 5), t = GetPedTextureVariation(ped, 5) }
+        SetPedComponentVariation(ped, 5, drawable, BB.texture, 0)
+    elseif not on and bagSaved then
+        SetPedComponentVariation(ped, 5, bagSaved.d, bagSaved.t, 0)
+        bagSaved = nil
+    end
 end
 
 CreateThread(function()
-    local BB = H.backBag
     while true do
-        local seen = {}
-        local me = PlayerPedId()
-        local pc = GetEntityCoords(me)
-        for _, p in ipairs(GetActivePlayers()) do
-            local ped = GetPlayerPed(p)
-            local sid = GetPlayerServerId(p)
-            local on = (p == PlayerId()) and (inv.c4 and not planting) or Player(sid).state.pbrBag
-            if on and ped ~= 0 and not IsEntityDead(ped) and #(GetEntityCoords(ped) - pc) < BB.distance then
-                seen[sid] = true
-                local b = backBags[sid]
-                if not b or b.ped ~= ped or not DoesEntityExist(b.e) then
-                    dropBag(sid)
-                    local hash = loadModel(BB.model)
-                    if hash then
-                        local c = GetEntityCoords(ped)
-                        local e = CreateObject(hash, c.x, c.y, c.z, false, false, false)
-                        SetEntityCollision(e, false, false)
-                        AttachEntityToEntity(e, ped, GetPedBoneIndex(ped, BB.bone), BB.pos.x, BB.pos.y, BB.pos.z, BB.rot.x, BB.rot.y, BB.rot.z, true, true, false, true, 1, true)
-                        SetModelAsNoLongerNeeded(hash)
-                        backBags[sid] = { e = e, ped = ped }
-                    end
-                end
-            end
-        end
-        for sid in pairs(backBags) do
-            if not seen[sid] then dropBag(sid) end
-        end
-        Wait(500)
+        wearBag(inv.c4 and not planting)
+        Wait(1000)
     end
 end)
 
@@ -1132,7 +1114,7 @@ AddEventHandler('onResourceStop', function(res)
     if laptop.open then SetNuiFocus(false, false) end
     stopWireCam()
     removeTool()
-    for sid in pairs(backBags) do dropBag(sid) end
+    wearBag(false)
     for _, f in pairs(faces) do DestroyDui(f.dui) end
     SendNUIMessage({ action = 'spots', list = {} })
     for id in pairs(alertBlips) do clearAlert(id) end
