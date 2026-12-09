@@ -118,6 +118,65 @@ function beep(d) {
         });
     } catch (e) {}
 }
+let noiseBuf = null, limiter = null;
+function boom(d) {
+    try {
+        bctx = bctx || new (window.AudioContext || window.webkitAudioContext)();
+        if (bctx.state === 'suspended') bctx.resume();
+        const vol = Math.max(0, Math.min(1.5, d.vol || 0));
+        if (vol < 0.003) return;
+        const far = Math.max(0, Math.min(1, d.far || 0));
+        const power = Math.max(0.2, Math.min(1.5, d.power || 1));
+        if (!noiseBuf) {
+            noiseBuf = bctx.createBuffer(1, bctx.sampleRate * 5, bctx.sampleRate);
+            const ch = noiseBuf.getChannelData(0);
+            let last = 0;
+            for (let i = 0; i < ch.length; i++) { const w = Math.random() * 2 - 1; last = (last + 0.04 * w) / 1.04; ch[i] = w * 0.55 + last * 3.2; }
+        }
+        if (!limiter) {
+            limiter = bctx.createDynamicsCompressor();
+            limiter.threshold.value = -6; limiter.knee.value = 6; limiter.ratio.value = 12;
+            limiter.attack.value = 0.002; limiter.release.value = 0.25;
+            limiter.connect(bctx.destination);
+        }
+        const t0 = bctx.currentTime + 0.02 + Math.max(0, d.delay || 0) / 1000;
+        const master = bctx.createGain();
+        master.gain.value = vol;
+        master.connect(limiter);
+        const dur = (2.0 + power * 1.8) * (1 + far * 0.8);
+        const noise = (len) => { const s = bctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; s.start(t0, Math.random() * 3); s.stop(t0 + len); return s; };
+        const env = (peak, attack, len) => {
+            const g = bctx.createGain();
+            g.gain.setValueAtTime(0.0001, t0);
+            g.gain.exponentialRampToValueAtTime(peak, t0 + attack);
+            g.gain.exponentialRampToValueAtTime(0.0001, t0 + len);
+            g.connect(master);
+            return g;
+        };
+        const body = noise(dur);
+        const lp = bctx.createBiquadFilter();
+        lp.type = 'lowpass'; lp.Q.value = 0.8;
+        lp.frequency.setValueAtTime(200 + 2600 * Math.pow(1 - far, 2), t0);
+        lp.frequency.exponentialRampToValueAtTime(110, t0 + dur);
+        body.connect(lp); lp.connect(env(1.1, 0.012 + far * 0.08, dur));
+        const sub = bctx.createOscillator();
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(78, t0);
+        sub.frequency.exponentialRampToValueAtTime(26, t0 + 1.6);
+        sub.connect(env(1.4 * power * (1 - far * 0.4), 0.01, 1.9));
+        sub.start(t0); sub.stop(t0 + 2.0);
+        const tail = noise(dur + 2.5);
+        const tl = bctx.createBiquadFilter();
+        tl.type = 'lowpass'; tl.frequency.value = 160;
+        tail.connect(tl); tl.connect(env(0.5 * power, 0.25, dur + 2.5));
+        if (far < 0.45) {
+            const crack = noise(0.25);
+            const hp = bctx.createBiquadFilter();
+            hp.type = 'highpass'; hp.frequency.value = 1400;
+            crack.connect(hp); hp.connect(env(0.9 * Math.pow(1 - far / 0.45, 2), 0.002, 0.22));
+        }
+    } catch (e) {}
+}
 function lapInput(on) { capOn = !!on; cap.classList.toggle('on', capOn); }
 const ia = $('interact');
 let iaKey = '';
@@ -145,6 +204,7 @@ window.addEventListener('message', e => {
         case 'interact': interact(d); break;
         case 'lapInput': lapInput(d.on); break;
         case 'beep': beep(d); break;
+        case 'boom': boom(d); break;
     }
 });
 </script>

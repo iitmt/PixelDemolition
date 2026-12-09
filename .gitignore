@@ -6,3 +6,4 @@ tools/__pycache__/
 *.blend1
 *.mp4
 *.mkv
+data/barriers.json

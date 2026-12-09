@@ -14,23 +14,33 @@ Bridge and tower demolition for FiveM (QBCore). Players plant C4 charges, detona
 
 ## Requirements
 - qb-core
-- Items `c4_bomb`, `hack_laptop` and `bolt_cutter` (definitions in `install/qb-core_items.lua`)
+- Items `c4_bomb`, `hack_laptop`, `bolt_cutter` and `police_barrier` (definitions in `install/qb-core_items.lua`)
 - Server build 3258 or newer recommended
 
 ## Installation
 1. Copy the `PixelDemolition` folder into your `resources` folder.
 2. Add `ensure PixelDemolition` to `server.cfg` after `qb-core`.
-3. Paste the three items from `install/qb-core_items.lua` into `qb-core/shared/items.lua`, and copy the pictures from `images/` (`c4_bomb.png`, `hack_laptop.png`, `bolt_cutter.png`) into your inventory's image folder (for qb-inventory: `qb-inventory/html/images`).
+3. Paste the four items from `install/qb-core_items.lua` into `qb-core/shared/items.lua`, and copy the pictures from `images/` (`c4_bomb.png`, `hack_laptop.png`, `bolt_cutter.png`, `police_barrier.png`) into your inventory's image folder (for qb-inventory: `qb-inventory/html/images`).
 4. Restart the whole server (not just `ensure`). The resource is flagged `this_is_a_map` because it replaces map collision, so clients also need a full reconnect after installing or updating it.
 
 ## Player flow
 1. Bring `c4_bomb` items to a site. Armed charges beep and blink, and every player near them hears the beep. Each bridge has two demolition points, the FIB tower and the Alta tower roof have one each.
-2. Hold **E** at a demolition point to plant and wire the charge.
+2. Hold **E** at a demolition point. Your character drops the bag, takes the C4 out, presses it onto the wall and wires it. Every charge starts an 18-hour fuse: its display shows the time left as `HH:MM:SS`, and the same time floats above the charge when you are close. If a fuse runs out, the charges go off by themselves (with every point armed, the site comes down).
+   - Police see a C4 blip and a red danger zone on the map for every site with planted charges, and get a notification when one is planted. The zone flashes during a countdown.
 3. When every point is armed, use `hack_laptop` within range. The laptop is placed on the ground and the camera moves onto its screen, which works like a small desktop with a mouse and keyboard:
    - **Terminal**: type `scan`, `connect <id>`, `status`, then `detonate` and `CONFIRM`. A countdown starts with blinking lights and beeps. `help` lists every command.
    - **Guide**: explains the steps and every command.
    - **Shut down** (desktop icon, Start menu or the `shutdown` command) turns the laptop off and puts it away. **Esc** also puts it away.
 4. Anyone with a `bolt_cutter` can hold **E** on a charge. The camera zooms onto the bomb and you click a wire on it. The right wire removes the charge and aborts the countdown; a wrong wire (or running out of time) sets off every charge and brings the bridge down.
+
+## Police barriers
+Only police (jobs in `Config.Barrier.jobs`, or any job of type `leo`) can use `police_barrier`. Using it opens a placement view with a see-through preview:
+- **Mouse**: aim where it goes. A green ring means it can be placed, red means it cannot.
+- **Left click** places it, **right click** or **Backspace** cancels.
+- **Scroll** rotates it; hold **Shift** for fine steps. **G** turns it to face you.
+- **Left/Right arrows** switch between police barrier, police line, road closed, arrow board, concrete block and traffic cone.
+
+Barriers are saved in `data/barriers.json` and stay after a restart. Police hold **E** on a barrier to pick it up, which gives the item back. `/clearbarriers` (admin) removes them all.
 
 ## Admin commands
 - `/bridgeboom <id>`: destroy a site immediately
@@ -48,6 +58,10 @@ State is stored in `data/state.json`: planted charges before detonation, and the
 Everything is in `config.lua`:
 - `Config.Bridges`: per-site origin, axis, breach band, models to hide, demolition points, charge layout, fires and camera shots. Positions use `s` (along the bridge) and `t` (across it).
 - `Config.Heist`: items, models, timings, countdown, laptop range, wire colours, defuse time, the defuse camera, the bomb face (`face`), the laptop screen and camera (`laptopScreen`, `laptopCam`) and the bomb beep (`beep`: sound, range, interval).
+- `Config.Heist.fuseHours`: fuse length per charge (default 18). `timerText`: the floating timer above a charge.
+- `Config.Alert`: who sees the C4 blip and danger zone (`everyone`, `jobs`, `leoType`, `requireDuty`), its sprite and the zone radius.
+- `Config.Barrier`: barrier models, placement distance, rotation steps and the per-officer limit.
+- `Config.Sound`: volume and range of the explosion boom. It is delayed by distance, like real sound.
 - `Config.Physics`, `Config.Collapse`, `Config.Fx`, `Config.Shake`: simulation and effects tuning.
 
 ## Rooftop blast

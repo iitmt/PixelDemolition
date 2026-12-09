@@ -26,6 +26,20 @@ local function notify(msg, kind)
     QBCore.Functions.Notify(msg, kind or 'primary')
 end
 
+function PbrIsPolice(rules)
+    local pd = QBCore.Functions.GetPlayerData()
+    local job = pd and pd.job or {}
+    local ok = (rules.jobs and rules.jobs[job.name]) or (rules.leoType and job.type == 'leo')
+    if not ok then return false end
+    if rules.requireDuty and not job.onduty then return false end
+    return true
+end
+
+local function fmtClock(ms)
+    local t = math.max(0, math.ceil(ms / 1000))
+    return ('%02d:%02d:%02d'):format(math.floor(t / 3600), math.floor((t % 3600) / 60), t % 60)
+end
+
 local function loadModel(model)
     local h = type(model) == 'number' and model or GetHashKey(model)
     if not IsModelInCdimage(h) then return nil end
@@ -234,17 +248,31 @@ local function plant(b, i)
     TaskTurnPedToFaceCoord(ped, target.x, target.y, target.z, 700)
     Wait(700)
 
-    local hand
-    local hash = loadModel(H.c4Model)
-    if hash then
+    local scene, bag, hand = nil, nil, nil
+    local dict = H.placeAnim.dict
+    local bagHash, c4Hash = loadModel(H.bagModel), loadModel(H.c4Model)
+    if loadDict(dict) and bagHash and c4Hash then
         local pc = GetEntityCoords(ped)
-        hand = CreateObject(hash, pc.x, pc.y, pc.z, false, false, false)
-        SetEntityCollision(hand, false, false)
-        AttachEntityToEntity(hand, ped, GetPedBoneIndex(ped, 57005), 0.16, 0.02, -0.04, -90.0, 0.0, 0.0, true, true, false, true, 1, true)
+        local rot = GetEntityRotation(ped, 2)
+        scene = NetworkCreateSynchronisedScene(pc.x, pc.y, pc.z, rot.x, rot.y, rot.z, 2, false, false, 1065353216, 0, 1.3)
+        bag = CreateObject(bagHash, pc.x, pc.y, pc.z, true, true, false)
+        SetEntityCollision(bag, false, true)
+        hand = CreateObject(c4Hash, pc.x, pc.y, pc.z + 0.2, true, true, false)
+        SetEntityCollision(hand, false, true)
+        local A = H.handAttach
+        AttachEntityToEntity(hand, ped, GetPedBoneIndex(ped, A.bone), A.pos.x, A.pos.y, A.pos.z, A.rot.x, A.rot.y, A.rot.z, true, true, false, true, 1, true)
+        NetworkAddPedToSynchronisedScene(ped, scene, dict, H.placeAnim.name, 1.5, -4.0, 1, 16, 1148846080, 0)
+        NetworkAddEntityToSynchronisedScene(bag, scene, dict, 'bag_' .. H.placeAnim.name, 4.0, -8.0, 1)
+        NetworkStartSynchronisedScene(scene)
     end
 
-    local ok = progress('pbr_place', 'Placing C4 charge...', H.placeTime, H.placeAnim)
-    if hand and DoesEntityExist(hand) then DeleteObject(hand) end
+    local ok = progress('pbr_place', 'Placing C4 charge...', H.placeTime, nil)
+    if hand and DoesEntityExist(hand) then
+        DetachEntity(hand, true, true)
+        DeleteObject(hand)
+    end
+    if bag and DoesEntityExist(bag) then DeleteObject(bag) end
+    if scene then NetworkStopSynchronisedScene(scene) end
     if not ok then
         finish()
         return notify('Placement cancelled.', 'error')
@@ -283,16 +311,16 @@ local function plant(b, i)
     finish()
 end
 
-local function faceFor(id)
-    local f = faces[id]
+local function faceFor(key)
+    local f = faces[key]
     if f then return f end
     local dui = CreateDui(('nui://%s/html/bomb.html'):format(GetCurrentResourceName()), FACE_W, FACE_H)
     if not dui or dui == 0 then return nil end
-    local txd = 'pbr_face_' .. id
+    local txd = 'pbr_face_' .. key:gsub('[^%w]', '_')
     local handle = CreateRuntimeTxd(txd)
     CreateRuntimeTextureFromDuiHandle(handle, 'face', GetDuiHandle(dui))
     f = { dui = dui, txd = txd, txn = 'face', sig = nil, born = GetGameTimer(), sleeping = false, lastSend = 0 }
-    faces[id] = f
+    faces[key] = f
     return f
 end
 
@@ -345,10 +373,10 @@ local function colorList()
     return list
 end
 
-local function faceState(id, st)
+local function faceState(id, spot, st, c)
     local nowMs = GetGameTimer()
     local mode, endAt, hover, cut = 'idle', nil, 0, {}
-    if wires.id == id and (wires.open or wires.hold) then
+    if wires.id == id and wires.spot == spot and (wires.open or wires.hold) then
         mode = wires.result or 'cut'
         endAt = wires.deadline
         if st.countdownEnd and (not endAt or st.countdownEnd < endAt) then endAt = st.countdownEnd end
@@ -357,13 +385,16 @@ local function faceState(id, st)
     elseif st.countdownEnd then
         mode = 'count'
         endAt = st.countdownEnd
+    elseif c and c.fuseEnd then
+        mode = 'fuse'
+        endAt = c.fuseEnd
     end
     if mode == 'ok' then endAt = nil end
     return mode, endAt, hover, cut, nowMs
 end
 
-local function pushFace(id, st, f)
-    local mode, endAt, hover, cut, nowMs = faceState(id, st)
+local function pushFace(id, spot, st, c, f)
+    local mode, endAt, hover, cut, nowMs = faceState(id, spot, st, c)
     local cutKey = ''
     for i = 1, #H.wireColors do cutKey = cutKey .. (cut[i] and '1' or '0') end
     local sig = mode .. '|' .. tostring(endAt) .. '|' .. hover .. '|' .. cutKey
@@ -536,7 +567,7 @@ RegisterNetEvent('pbr:wiresStart', function(id, spot, colors, cutTime, countdown
         TriggerServerEvent('pbr:wiresCancel')
         return finish()
     end
-    faceFor(id)
+    faceFor(id .. ':' .. spot)
     wires.open = true
     wires.hold = false
     wires.locked = true
@@ -569,9 +600,15 @@ RegisterNetEvent('pbr:chargeBlast', function(x, y, z, host)
     if host and host == GetPlayerServerId(PlayerId()) then
         AddExplosion(x, y, z, 2, 1.0, true, false, E.shake)
         AddExplosion(x, y, z + 0.4, 8, 1.0, true, false, E.shake)
-    elseif #(GetEntityCoords(PlayerPedId()) - vector3(x, y, z)) < 60.0 then
-        ShakeGameplayCam('LARGE_EXPLOSION_SHAKE', 0.6)
+        AddExplosion(x, y, z + 0.8, 29, 0.0, true, false, E.shake)
     end
+    local d = #(GetFinalRenderedCamCoord() - vector3(x, y, z))
+    local f = math.max(0.0, 1.0 - d / 160.0)
+    if f > 0.02 then
+        ShakeGameplayCam('LARGE_EXPLOSION_SHAKE', 2.2 * f)
+        SetPadShake(0, 700, math.floor(255 * f))
+    end
+    PbrBoom(x, y, z, 0.7, Config.Sound.chargeRange)
     UseParticleFxAssetNextCall('core')
     StartParticleFxNonLoopedAtCoord('exp_grd_grenade_smoke', x, y, z, 0.0, 0.0, 0.0, 2.5, false, false, false)
 end)
@@ -770,7 +807,11 @@ RegisterNetEvent('pbr:heist', function(payload)
         if st then
             st.broken = d.broken and true or false
             st.charges = {}
-            for k, v in pairs(d.charges or {}) do st.charges[tonumber(k)] = v end
+            local nowMs = GetGameTimer()
+            for k, v in pairs(d.charges or {}) do
+                if v.fuse then v.fuseEnd = nowMs + v.fuse end
+                st.charges[tonumber(k)] = v
+            end
             st.countdownEnd = d.countdown and (GetGameTimer() + d.countdown) or nil
             syncProps(id)
             if wires.open and not wires.hold and wires.id == id and not st.charges[wires.spot] then closeWires(false) end
@@ -879,6 +920,25 @@ CreateThread(function()
     end
 end)
 
+local function timerLabel(st, c, d)
+    local nowMs = GetGameTimer()
+    local left = st.countdownEnd and (st.countdownEnd - nowMs) or (c.fuseEnd and (c.fuseEnd - nowMs)) or nil
+    if not left then return end
+    local T = H.timerText
+    local ok, sx, sy = GetScreenCoordFromWorldCoord(c.x + (c.nx or 0.0) * 0.15, c.y + (c.ny or 0.0) * 0.15, c.z + T.height)
+    if not ok then return end
+    local sc = T.scale * math.max(0.55, 1.0 - d / (T.distance * 1.6))
+    local red = st.countdownEnd or left < 600000
+    SetTextFont(4)
+    SetTextScale(sc, sc)
+    SetTextColour(255, red and 60 or 90, red and 50 or 80, 240)
+    SetTextOutline()
+    SetTextCentre(true)
+    BeginTextCommandDisplayText('STRING')
+    AddTextComponentSubstringPlayerName(fmtClock(left))
+    EndTextCommandDisplayText(sx, sy)
+end
+
 CreateThread(function()
     while true do
         local sleep = 600
@@ -891,28 +951,85 @@ CreateThread(function()
                 for spot, c in pairs(st.charges) do list[spot] = c end
             end
             if wires.hold and wires.id == b.id and wires.c then list[wires.spot] = wires.c end
-            local near = false
-            for _, c in pairs(list) do
-                if #(pc - vector3(c.x, c.y, c.z)) < drawDist then
-                    near = true
-                    break
-                end
-            end
-            local f = faces[b.id]
-            if near then
-                f = f or faceFor(b.id)
-                if f then
-                    sleep = 0
-                    pushFace(b.id, st, f)
-                    for _, c in pairs(list) do
-                        if #(pc - vector3(c.x, c.y, c.z)) < drawDist then drawFace(faceQuad(c), f) end
+            for spot = 1, #b.spots do
+                local key = b.id .. ':' .. spot
+                local c = list[spot]
+                local f = faces[key]
+                local d = c and #(pc - vector3(c.x, c.y, c.z)) or nil
+                if d and d < drawDist then
+                    f = f or faceFor(key)
+                    if f then
+                        sleep = 0
+                        pushFace(b.id, spot, st, c, f)
+                        drawFace(faceQuad(c), f)
                     end
+                elseif f then
+                    sleepFace(f)
                 end
-            elseif f then
-                sleepFace(f)
+                if d and d < H.timerText.distance and not (wires.open and wires.id == b.id and wires.spot == spot) then
+                    sleep = 0
+                    timerLabel(st, c, d)
+                end
             end
         end
         Wait(sleep)
+    end
+end)
+
+local alertBlips = {}
+
+local function clearAlert(id)
+    local a = alertBlips[id]
+    if not a then return end
+    if DoesBlipExist(a.icon) then RemoveBlip(a.icon) end
+    if DoesBlipExist(a.zone) then RemoveBlip(a.zone) end
+    alertBlips[id] = nil
+end
+
+CreateThread(function()
+    local A = Config.Alert
+    while true do
+        local see = A.everyone or PbrIsPolice(A)
+        for _, b in ipairs(Config.Bridges) do
+            local st = hs[b.id]
+            local n, sx, sy, sz = 0, 0.0, 0.0, 0.0
+            if see and not st.broken then
+                for _, c in pairs(st.charges) do
+                    n = n + 1
+                    sx, sy, sz = sx + c.x, sy + c.y, sz + c.z
+                end
+            end
+            if n == 0 then
+                clearAlert(b.id)
+            else
+                local x, y, z = sx / n, sy / n, sz / n
+                local a = alertBlips[b.id]
+                if a and #(a.pos - vector3(x, y, z)) > 1.0 then
+                    clearAlert(b.id)
+                    a = nil
+                end
+                if not a then
+                    local zone = AddBlipForRadius(x, y, z, A.zone.radius)
+                    SetBlipColour(zone, A.zone.colour)
+                    SetBlipAlpha(zone, A.zone.alpha)
+                    SetBlipHighDetail(zone, true)
+                    local icon = AddBlipForCoord(x, y, z)
+                    SetBlipSprite(icon, A.blip.sprite)
+                    SetBlipColour(icon, A.blip.colour)
+                    SetBlipScale(icon, A.blip.scale)
+                    SetBlipAsShortRange(icon, false)
+                    SetBlipPriority(icon, 12)
+                    a = { zone = zone, icon = icon, pos = vector3(x, y, z) }
+                    alertBlips[b.id] = a
+                end
+                BeginTextCommandSetBlipName('STRING')
+                AddTextComponentSubstringPlayerName(('%s - %s (%d)'):format(A.blip.label, b.label or b.id, n))
+                EndTextCommandSetBlipName(a.icon)
+                SetBlipFlashes(a.icon, st.countdownEnd ~= nil)
+                SetBlipFlashes(a.zone, st.countdownEnd ~= nil)
+            end
+        end
+        Wait(1000)
     end
 end)
 
@@ -933,5 +1050,6 @@ AddEventHandler('onResourceStop', function(res)
     stopWireCam()
     removeTool()
     for _, f in pairs(faces) do DestroyDui(f.dui) end
+    for id in pairs(alertBlips) do clearAlert(id) end
     clearAllProps()
 end)

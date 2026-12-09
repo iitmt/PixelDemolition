@@ -116,13 +116,39 @@ end
 
 local shakeState = { shaking = false }
 
+function PbrBoom(x, y, z, power, range)
+    local S = Config.Sound
+    range = range or S.range
+    local p = camPos()
+    local d = sqrt(dist2(p.x, p.y, p.z, x, y, z))
+    if d >= range then return end
+    local n = d / range
+    SendNUIMessage({
+        action = 'boom',
+        vol = S.volume * (1.0 - n) ^ 1.3,
+        far = n,
+        power = power or 1.0,
+        delay = math.floor(math.min(2500, d / 343.0 * 1000.0))
+    })
+end
+
 local function blastShake(x, y, z)
     if not Config.Shake.enabled then return end
     local f = falloff(x, y, z)
     if f > 0.02 then
-        ShakeGameplayCam(Config.Shake.blast, Config.Shake.blastPower * f)
-        shakeState.shaking = false
-        if Config.Shake.pad then SetPadShake(0, 400, math.floor(clamp(255 * f, 0, 255))) end
+        local SH = Config.Shake
+        local p = camPos()
+        local delay = math.floor(math.min(2500, sqrt(dist2(p.x, p.y, p.z, x, y, z)) / 343.0 * 1000.0))
+        SetTimeout(delay, function()
+            ShakeGameplayCam(SH.blast, SH.blastPower * f)
+            shakeState.shaking = false
+            if SH.pad then SetPadShake(0, 900, math.floor(clamp(255 * f, 0, 255))) end
+            if SH.aftershock then
+                SetTimeout(450, function()
+                    ShakeGameplayCam(SH.aftershock, SH.aftershockPower * f)
+                end)
+            end
+        end)
     end
 end
 
@@ -760,6 +786,7 @@ local function createBridge(def, data)
         fx('smoke', x, y, z, 1.0)
         fx('concrete', x, y, z, 1.5)
         blastShake(x, y, z)
+        PbrBoom(x, y, z, i == 1 and 1.0 or 0.75)
         if i == 1 then shatter() end
         if not S.hurt then
             S.hurt = true

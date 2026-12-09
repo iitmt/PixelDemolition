@@ -13,11 +13,16 @@ Config.Commands = {
 
 Config.Items = {
     c4 = 'c4_bomb',
-    laptop = 'hack_laptop'
+    laptop = 'hack_laptop',
+    barrier = 'police_barrier'
 }
 
 Config.Heist = {
     c4Model = 'prop_ld_bomb',
+    bagModel = 'hei_p_m_bag_var22_arm_s',
+    handAttach = { bone = 28422, pos = vector3(0.0, 0.0, 0.0), rot = vector3(0.0, 0.0, 200.0) },
+    fuseHours = 18,
+    timerText = { distance = 14.0, height = 0.45, scale = 0.42 },
     wallReach = 6.0,
     wallHeight = 0.8,
     wallBack = 0.08,
@@ -41,7 +46,7 @@ Config.Heist = {
     laptopScreen = { tl = vector3(-0.16797, 0.09424, 0.23340), tr = vector3(0.16504, 0.09424, 0.23340), bl = vector3(-0.16797, 0.04297, 0.04150), normal = vector3(0.0, -0.96484, 0.25781), lift = 0.0015 },
     laptopCam = { fov = 40.0, margin = 1.12, ease = 600 },
     beep = { volume = 0.6, range = 35.0, armedInterval = 1500, pitch = 2350 },
-    placeTime = 4500,
+    placeTime = 5000,
     wireTime = 5000,
     countdown = 12,
     laptopRange = 350.0,
@@ -51,6 +56,40 @@ Config.Heist = {
     defuseAnim = { dict = 'mini@repair', name = 'fixing_a_ped' },
     returnC4OnDefuse = false,
     blinkInterval = 1000
+}
+
+Config.Alert = {
+    everyone = false,
+    jobs = { police = true, sheriff = true, bcso = true, sasp = true },
+    leoType = true,
+    requireDuty = false,
+    blip = { sprite = 44, colour = 1, scale = 1.0, label = 'C4 Charge' },
+    zone = { radius = 120.0, colour = 1, alpha = 110 }
+}
+
+Config.Barrier = {
+    jobs = { police = true, sheriff = true, bcso = true, sasp = true },
+    leoType = true,
+    requireDuty = false,
+    maxDistance = 9.0,
+    maxPerPlayer = 20,
+    rotateStep = 10.0,
+    fineStep = 1.5,
+    streamDistance = 180.0,
+    models = {
+        { model = 'prop_barrier_work05', label = 'Police Barrier' },
+        { model = 'prop_mp_barrier_02b', label = 'Police Line' },
+        { model = 'prop_barrier_work06a', label = 'Road Closed' },
+        { model = 'prop_mp_arrow_barrier_01', label = 'Arrow Board' },
+        { model = 'prop_barier_conc_02a', label = 'Concrete Block' },
+        { model = 'prop_roadcone02a', label = 'Traffic Cone' }
+    }
+}
+
+Config.Sound = {
+    volume = 1.0,
+    range = 1400.0,
+    chargeRange = 500.0
 }
 
 Config.Interact = {
@@ -332,7 +371,7 @@ Config.Bridges = {
 Config.Explosion = {
     types = { 29, 37, 8, 31 },
     damage = 0.0,
-    shake = 2.0,
+    shake = 3.0,
     perCharge = 3
 }
 
@@ -394,9 +433,11 @@ Config.Shake = {
     blast = 'LARGE_EXPLOSION_SHAKE',
     rumble = 'ROAD_VIBRATION_SHAKE',
     jolt = 'SMALL_EXPLOSION_SHAKE',
-    blastPower = 1.8,
-    rumblePower = 0.9,
-    rumbleTime = 5.0,
+    blastPower = 3.2,
+    aftershock = 'MEDIUM_EXPLOSION_SHAKE',
+    aftershockPower = 1.2,
+    rumblePower = 1.4,
+    rumbleTime = 8.0,
     impactJolt = 0.4,
     impactRadius = 140.0,
     pad = true

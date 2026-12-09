@@ -5,8 +5,8 @@ this_is_a_map 'yes'
 
 name 'PixelDemolition'
 author 'TMT'
-description 'Bridge and tower demolition: C4 charges, laptop detonation, wire-cut defuse, breach collapse, rooftop blast, persistent state'
-version '1.5.0'
+description 'Bridge and tower demolition: C4 charges, laptop detonation, wire-cut defuse, breach collapse, rooftop blast, 18h fuses, police alerts and barriers, persistent state'
+version '1.6.0'
 
 ui_page 'html/index.html'
 
@@ -34,11 +34,13 @@ shared_scripts {
 client_scripts {
     'client/main.lua',
     'client/interact.lua',
-    'client/heist.lua'
+    'client/heist.lua',
+    'client/barrier.lua'
 }
 
 server_scripts {
-    'server/main.lua'
+    'server/main.lua',
+    'server/barrier.lua'
 }
 
 dependencies {

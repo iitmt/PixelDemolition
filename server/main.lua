@@ -25,7 +25,7 @@ local function save()
     for id, s in pairs(bridges) do
         local charges = {}
         for spot, c in pairs(s.charges) do
-            charges[#charges + 1] = { spot = spot, x = c.x, y = c.y, z = c.z, h = c.h, nx = c.nx, ny = c.ny, nz = c.nz, wire = c.wire, owner = c.owner }
+            charges[#charges + 1] = { spot = spot, x = c.x, y = c.y, z = c.z, h = c.h, nx = c.nx, ny = c.ny, nz = c.nz, wire = c.wire, owner = c.owner, fuseEnd = c.fuseEnd }
         end
         data[id] = { broken = s.active, seed = s.seed, charges = charges }
     end
@@ -52,7 +52,8 @@ local function load()
                         x = c.x + 0.0, y = c.y + 0.0, z = c.z + 0.0, h = (c.h or 0.0) + 0.0,
                         nx = tonumber(c.nx), ny = tonumber(c.ny), nz = tonumber(c.nz),
                         wire = tonumber(c.wire) or math.random(1, #H.wireColors),
-                        owner = c.owner
+                        owner = c.owner,
+                        fuseEnd = tonumber(c.fuseEnd) or (os.time() + math.floor(H.fuseHours * 3600))
                     }
                 end
             end
@@ -67,7 +68,7 @@ local function payload()
     for id, s in pairs(bridges) do
         local charges = {}
         for spot, c in pairs(s.charges) do
-            charges[tostring(spot)] = { x = c.x, y = c.y, z = c.z, h = c.h, nx = c.nx, ny = c.ny, nz = c.nz }
+            charges[tostring(spot)] = { x = c.x, y = c.y, z = c.z, h = c.h, nx = c.nx, ny = c.ny, nz = c.nz, fuse = math.max(0, (c.fuseEnd or os.time()) - os.time()) * 1000 }
         end
         out[id] = { broken = s.active, charges = charges, countdown = s.countdownEnd and (s.countdownEnd - nowMs) or nil }
     end
@@ -85,6 +86,26 @@ local function isAdmin(src)
         if QBCore.Functions.HasPermission(src, 'god') or QBCore.Functions.HasPermission(src, 'admin') then return true end
     end
     return IsPlayerAceAllowed(src, Config.AcePermission)
+end
+
+function PbrIsLeo(src, rules)
+    if not QBCore then return true end
+    local P = QBCore.Functions.GetPlayer(src)
+    if not P then return false end
+    local job = P.PlayerData.job or {}
+    local ok = (rules.jobs and rules.jobs[job.name]) or (rules.leoType and job.type == 'leo')
+    if not ok then return false end
+    if rules.requireDuty and not job.onduty then return false end
+    return true
+end
+
+local function alertPolice(msg)
+    if not QBCore then return end
+    for _, src in pairs(QBCore.Functions.GetPlayers()) do
+        if PbrIsLeo(src, Config.Alert) then
+            TriggerClientEvent('QBCore:Notify', src, msg, 'error', 8000)
+        end
+    end
 end
 
 local function notify(src, msg, kind)
@@ -257,12 +278,14 @@ RegisterNetEvent('pbr:plant', function(id, spot, coords, heading, normal)
         x = coords.x + 0.0, y = coords.y + 0.0, z = coords.z + 0.0, h = (tonumber(heading) or 0.0) + 0.0,
         nx = nx, ny = ny, nz = nz,
         wire = math.random(1, #H.wireColors),
-        owner = citizenId(src)
+        owner = citizenId(src),
+        fuseEnd = os.time() + math.floor(H.fuseHours * 3600)
     }
     save()
     sync()
     local n, total = chargeCount(s), #s.def.spots
-    notify(src, ('C4 armed (%d/%d).%s'):format(n, total, n >= total and ' Detonate it from a laptop.' or ''), 'success')
+    notify(src, ('C4 armed (%d/%d). Fuse: %d hours.%s'):format(n, total, H.fuseHours, n >= total and ' Detonate it from a laptop.' or ''), 'success')
+    alertPolice(('Explosive charge detected at %s. Danger zone marked on the map.'):format(s.def.label or id))
     debug(('%s charge %d planted by %s (%d/%d)'):format(id, spot, citizenId(src), n, total))
 end)
 
@@ -396,6 +419,46 @@ if QBCore then
 end
 
 load()
+
+CreateThread(function()
+    while true do
+        Wait(1000)
+        local now = os.time()
+        for id, s in pairs(bridges) do
+            if not s.active and not s.countdownEnd then
+                local expired = false
+                for _, c in pairs(s.charges) do
+                    if c.fuseEnd and c.fuseEnd <= now then expired = true break end
+                end
+                if expired then
+                    local list = {}
+                    for _, c in pairs(s.charges) do list[#list + 1] = c end
+                    local full = chargeCount(s) >= #s.def.spots
+                    local host = nearestPlayer(BridgeCenter(s.def), Config.FxHostDistance)
+                    if full then
+                        s.countdownEnd = GetGameTimer() + 2000
+                        sync()
+                    else
+                        s.charges = {}
+                        save()
+                        sync()
+                    end
+                    for k, c in ipairs(list) do
+                        SetTimeout((k - 1) * 200, function()
+                            TriggerClientEvent('pbr:chargeBlast', -1, c.x, c.y, c.z, host)
+                        end)
+                    end
+                    if full then
+                        SetTimeout(600, function()
+                            if not s.active then startBreak(id, host) end
+                        end)
+                    end
+                    print(('[PixelDemolition] %s fuse expired (%s)'):format(id, full and 'demolished' or 'charges blew'))
+                end
+            end
+        end
+    end
+end)
 
 exports('StartDemolition', function(id) return startBreak(id or Config.Bridges[1].id) end)
 exports('ResetBridge', function(id) return resetBridge(id or Config.Bridges[1].id) end)
