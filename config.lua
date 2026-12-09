@@ -39,7 +39,7 @@ Config.Heist = {
         { name = 'Green', hex = '#2fbf4f' },
         { name = 'White', hex = '#f2f2f2' }
     },
-    cutTime = 54000,
+    cutTime = 60,
     wrongWireDestroys = true,
     defuseCam = { distance = 0.55, height = 0.0, side = 0.0, fov = 40.0, ease = 700 },
     face = { out = nil, up = 0.0, width = nil, fill = 0.92, minWidth = 0.22, maxWidth = 0.42, drawDistance = 35.0 },
