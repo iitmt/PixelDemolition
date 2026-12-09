@@ -1045,7 +1045,7 @@ RegisterCommand('bridgescan', function(_, args)
         end
         Wait(0)
     end
-    TriggerServerEvent('pbr:scanResult', def.id, rows)
+    TriggerLatentServerEvent('pbr:scanResult', 200000, def.id, rows)
     print(('bridgescan %s: %d hits sent'):format(def.id, #rows))
 end, false)
 
