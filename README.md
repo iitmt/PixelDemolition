@@ -93,6 +93,3 @@ State lives in `data/state.json`. Every client rebuilds the same collapse from a
 - `fracture_box.py`: the same for a wall breach (FIB tower)
 - `cwtool.cs` / `cwrun.ps1`: CodeWalker helpers to extract assets, cut map collision, build texture dictionaries and convert XML to binary
 
-## Credits
-
-Made by [iitmt](https://github.com/iitmt), with help from [Claude](https://claude.ai).
