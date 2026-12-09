@@ -381,6 +381,7 @@ local function faceState(id, spot, st, c)
         mode = wires.result or 'cut'
         endAt = wires.deadline
         if st.countdownEnd and (not endAt or st.countdownEnd < endAt) then endAt = st.countdownEnd end
+        if c and c.fuseEnd and (not endAt or c.fuseEnd < endAt) then endAt = c.fuseEnd end
         hover = wires.hover or 0
         cut = wires.cut
     elseif st.countdownEnd then
