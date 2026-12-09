@@ -260,15 +260,26 @@ end)
 RegisterNetEvent('pbr:plant', function(id, spot, coords, heading, normal)
     local src = source
     local s = bridges[id]
-    if not s or s.active or s.countdownEnd then return end
+    local function reject(msg, why)
+        print(('[PixelDemolition] plant rejected: %s spot %s by %s: %s'):format(tostring(id), tostring(spot), tostring(src), why))
+        notify(src, msg, 'error')
+    end
+    if not s then return reject('Unknown demolition site.', 'no site') end
+    if s.active then return reject('This site is already destroyed.', 'site broken') end
+    if s.countdownEnd then return reject('Detonation already in progress.', 'countdown running') end
     spot = tonumber(spot)
-    if not spot or not s.def.spots[spot] or s.charges[spot] then return end
-    if type(coords) ~= 'table' or not tonumber(coords.x) or not tonumber(coords.y) or not tonumber(coords.z) then return end
+    if not spot or not s.def.spots[spot] then return reject('Unknown demolition point.', 'bad spot') end
+    if s.charges[spot] then
+        sync(src)
+        return reject('A charge is already planted here.', 'spot taken')
+    end
+    if type(coords) ~= 'table' or not tonumber(coords.x) or not tonumber(coords.y) or not tonumber(coords.z) then return reject('Placement failed.', 'bad coords') end
     local pc = playerCoords(src)
     local sw = spotWorld(s.def, spot)
-    local reach = H.wallReach + 2.5
-    if not pc or #(vector2(pc.x, pc.y) - sw) > reach then return notify(src, 'You are too far from the demolition point.', 'error') end
-    if #(vector2(coords.x, coords.y) - sw) > reach or #(vector3(coords.x, coords.y, coords.z) - pc) > 4.0 then return end
+    local reach = H.wallReach + 3.5
+    if not pc or #(vector2(pc.x, pc.y) - sw) > reach then return reject('You are too far from the demolition point.', ('player %.1f m from spot'):format(pc and #(vector2(pc.x, pc.y) - sw) or -1)) end
+    local cd = #(vector3(coords.x, coords.y, coords.z) - pc)
+    if #(vector2(coords.x, coords.y) - sw) > reach or cd > 7.0 then return reject('Placement failed, move closer to the wall.', ('charge %.1f m from spot, %.1f m from player'):format(#(vector2(coords.x, coords.y) - sw), cd)) end
     local nx, ny, nz
     if type(normal) == 'table' and tonumber(normal.x) and tonumber(normal.y) then
         nx, ny, nz = tonumber(normal.x) + 0.0, tonumber(normal.y) + 0.0, (tonumber(normal.z) or 0.0) + 0.0
