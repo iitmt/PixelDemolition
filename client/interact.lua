@@ -59,14 +59,20 @@ CreateThread(function()
         else
             local ped = PlayerPedId()
             local pc = GetEntityCoords(ped)
-            local best, bd, bc, bo
+            local best, bd, bc, bo, bs
             for id, p in pairs(points) do
                 local c = coordsOf(p)
                 if c then
                     local d = #(pc - c)
-                    if d < (p.showDistance or IC.showDistance) and (not bd or d < bd) then
+                    if d < (p.showDistance or IC.showDistance) then
                         local opts = enabledOptions(p)
-                        if #opts > 0 then best, bd, bc, bo = id, d, c, opts end
+                        if #opts > 0 then
+                            local on, sx, sy = GetScreenCoordFromWorldCoord(c.x, c.y, c.z)
+                            local off = on and math.sqrt((sx - 0.5) ^ 2 + (sy - 0.5) ^ 2) or 1.5
+                            local score = d * (1.0 + off * 4.0)
+                            if id == current then score = score * 0.85 end
+                            if not bs or score < bs then best, bd, bc, bo, bs = id, d, c, opts, score end
+                        end
                     end
                 end
             end
