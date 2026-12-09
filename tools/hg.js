@@ -1,5 +1,5 @@
 const fs=require('fs');
-const b=fs.readFileSync('C:/Users/tamim/Desktop/PixelRp/dev/PixelBridgeBreak-build/dam/hgrid.bin');
+const b=fs.readFileSync('C:/Users/tamim/Desktop/PixelRp/dev/PixelBridgeBreak-build/dam/hgrid2.bin');
 const NX=b.readInt32LE(0),NY=b.readInt32LE(4),X0=b.readFloatLE(8),Y0=b.readFloatLE(12),CS=b.readFloatLE(16);
 const top=new Float32Array(NX*NY),low=new Float32Array(NX*NY);
 for(let i=0;i<NX*NY;i++){top[i]=b.readFloatLE(20+i*4);low[i]=b.readFloatLE(20+(NX*NY+i)*4);}

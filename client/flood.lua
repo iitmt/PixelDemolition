@@ -78,27 +78,63 @@ local function loadModel(name)
 end
 
 local function findQuads(st)
-    st.qidx = {}
-    for i, q in ipairs(st.data.quads or {}) do
-        local w = GetWaterQuadAtCoords((q[1] + q[2]) * 0.5, (q[3] + q[4]) * 0.5)
-        if w and w >= 0 then st.qidx[i] = w end
+    local calls = 0
+    local function at(x, y)
+        calls = calls + 1
+        if calls % 400 == 0 then Wait(0) end
+        local w = GetWaterQuadAtCoords(x, y)
+        if w and w >= 0 then return w end
+        return nil
     end
-    st.res = {}
+    local qidx = {}
+    for i, q in ipairs(st.data.quads or {}) do
+        local list, seen = {}, {}
+        local x = q[1] + 1.0
+        while x < q[2] do
+            local y = q[3] + 1.0
+            while y < q[4] do
+                local w = at(x, y)
+                if w and not seen[w] then seen[w] = true list[#list + 1] = w end
+                y = y + 6.0
+            end
+            x = x + 6.0
+        end
+        local w = at(q[2] - 1.0, q[4] - 1.0)
+        if w and not seen[w] then list[#list + 1] = w end
+        if #list > 0 then qidx[i] = list end
+    end
+    local res = {}
     local R = st.def.reservoir
     if R then
         local seen = {}
-        for _, p in ipairs(R.points) do
-            local w = GetWaterQuadAtCoords(p.x, p.y)
-            if w and w >= 0 and not seen[w] then
+        local function try(x, y)
+            local w = at(x, y)
+            if w and not seen[w] then
+                seen[w] = true
                 local lvl = quadLevel(w)
-                if lvl and math.abs(lvl - R.level) < 0.3 then
-                    seen[w] = true
-                    st.res[#st.res + 1] = w
+                if lvl and math.abs(lvl - R.level) < 0.3 then res[#res + 1] = w end
+            end
+        end
+        for _, p in ipairs(R.points) do try(p.x, p.y) end
+        if R.area then
+            local x = R.area[1].x
+            while x <= R.area[2].x do
+                local y = R.area[1].y
+                while y <= R.area[2].y do
+                    try(x, y)
+                    y = y + 6.0
                 end
+                x = x + 6.0
             end
         end
     end
+    if loadedFor ~= st.id then return end
+    st.qidx = qidx
+    st.res = res
     st.qlast = {}
+    local n = 0
+    for _ in pairs(qidx) do n = n + 1 end
+    print(("[PixelDemolition] water %s: %d/%d flood quads, %d reservoir quads, %d total"):format(st.id, n, #(st.data.quads or {}), #res, GetWaterQuadCount and GetWaterQuadCount() or -1))
 end
 
 local function loadWater(st)
@@ -137,17 +173,17 @@ end
 local function updateWater(st, t, segState)
     if not st.qidx then return end
     for i, q in ipairs(st.data.quads) do
-        local w = st.qidx[i]
-        if w then
+        local list = st.qidx[i]
+        if list then
             local s = segState[q[6]]
             local lvl = s and (q[5] - s.hide * (1.0 - s.a) + s.surge) or (q[5] - 40.0)
             if s and s.a <= 0.002 then lvl = q[5] - 40.0 end
-            setQuad(st, i, w, lvl)
+            for _, w in ipairs(list) do setQuad(st, w, w, lvl) end
         end
     end
     local rl = reservoirLevel(st, t)
     if rl then
-        for _, w in ipairs(st.res) do setQuad(st, 'r' .. w, w, rl) end
+        for _, w in ipairs(st.res) do setQuad(st, w, w, rl) end
     end
 end
 

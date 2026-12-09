@@ -325,6 +325,7 @@ Config.Bridges = {
             level = 160.339,
             dry = 139.5,
             time = 150.0,
+            area = { vector2(1652.0, -116.0), vector2(2092.0, 808.0) },
             points = {
                 vector2(1960.0, 300.0), vector2(1800.0, 300.0), vector2(1720.0, 0.0), vector2(1672.0, 20.0),
                 vector2(1674.0, -30.0), vector2(1666.0, 20.0), vector2(1662.0, 20.0), vector2(1658.0, 20.0)

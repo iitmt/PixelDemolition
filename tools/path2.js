@@ -7,7 +7,7 @@ const idx = (x, y) => y * NX + x;
 const toG = (wx, wy) => [Math.floor((wx - X0) / CS), Math.floor((wy - Y0) / CS)];
 const toW = (gx, gy) => [X0 + (gx + 0.5) * CS, Y0 + (gy + 0.5) * CS];
 const ok = (x, y) => x >= 0 && y >= 0 && x < NX && y < NY && H[idx(x, y)] > -1e8;
-const START = toG(1640, -22), END = toG(588, -817);
+const START = toG(1640, -22), END = toG(630, -2025);
 const endI = idx(END[0], END[1]);
 const dist = new Float64Array(NX * NY).fill(Infinity), prev = new Int32Array(NX * NY).fill(-1);
 const heap = [];

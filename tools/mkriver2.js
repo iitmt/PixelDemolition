@@ -1,8 +1,13 @@
 const fs = require("fs");
 const { NX, NY, H, X0, Y0, CS, idx, toW, ok, path, P, total } = require("./path2.js");
 const toG = (wx, wy) => [Math.floor((wx - X0) / CS), Math.floor((wy - Y0) / CS)];
-const END_LEVEL = 24.0, CH_S = 900;
-const level = P.map(p => p.s <= CH_S ? p.h + 6.5 - 3.5 * (p.s / CH_S) : p.h + 3.0 + (END_LEVEL - P[P.length - 1].h - 3.0) * ((p.s - CH_S) / (total - CH_S)));
+const END_LEVEL = 22.0, CH_S = 900, MID_S = 1500, MID_LEVEL = 25.5;
+const L900 = (() => { let k = P.findIndex(p => p.s >= CH_S); return P[k].h + 3.0; })();
+const level = P.map(p => {
+  if (p.s <= CH_S) return p.h + 6.5 - 3.5 * (p.s / CH_S);
+  const v = p.s <= MID_S ? L900 + (MID_LEVEL - L900) * ((p.s - CH_S) / (MID_S - CH_S)) : MID_LEVEL + (END_LEVEL - MID_LEVEL) * ((p.s - MID_S) / (total - MID_S));
+  return Math.max(v, p.h + 3.0);
+});
 for (let k = level.length - 2; k >= 0; k--) level[k] = Math.max(level[k], level[k + 1]);
 const B = "C:/Users/tamim/Desktop/PixelRp/dev/PixelBridgeBreak-build/dam/river/gen";
 const RES = process.argv[2];
@@ -219,7 +224,7 @@ ${ilines.join("\n")}
   fs.copyFileSync(fogSrc, `${B}/${name}/pbr_flood_fog.dds`);
   arch.push(`  <Item type="CBaseArchetypeDef"><lodDist value="1500" /><flags value="0" /><specialAttribute value="0" /><bbMin x="${f6(-hx)}" y="${f6(-hy)}" z="${f6(-hz)}" /><bbMax x="${f6(hx)}" y="${f6(hy)}" z="${f6(hz)}" /><bsCentre x="0" y="0" z="0" /><bsRadius value="${f6(r)}" /><hdTextureDist value="150" /><name>${name}</name><textureDictionary /><clipDictionary /><drawableDictionary /><physicsDictionary /><assetType>ASSET_TYPE_DRAWABLE</assetType><assetName>${name}</assetName><extensions /></Item>`);
   const hide = Math.max(2.0, zmax - hmin + 1.5);
-  const TOL = 2.5;
+  const TOL = 3.5;
   const take = (j, mn, mx) => {
     if (j < 0 || j >= NX * NY || usedG[j] || origMask[j]) return null;
     if (segOf[j] === n) {
@@ -234,9 +239,9 @@ ${ilines.join("\n")}
     const x = i % NX, y = (i / NX) | 0;
     let mn = lv[i], mx = lv[i];
     let w = 1;
-    while (w < 48 && x + w < NX) { const r = take(idx(x + w, y), mn, mx); if (!r) break; mn = r[0]; mx = r[1]; w++; }
+    while (w < 64 && x + w < NX) { const r = take(idx(x + w, y), mn, mx); if (!r) break; mn = r[0]; mx = r[1]; w++; }
     let h = 1;
-    for (;;) { if (h >= 48 || y + h >= NY) break; let okr = true, rmn = mn, rmx = mx; for (let k = 0; k < w; k++) { const r = take(idx(x + k, y + h), rmn, rmx); if (!r) { okr = false; break; } rmn = r[0]; rmx = r[1]; } if (!okr) break; mn = rmn; mx = rmx; h++; }
+    for (;;) { if (h >= 64 || y + h >= NY) break; let okr = true, rmn = mn, rmx = mx; for (let k = 0; k < w; k++) { const r = take(idx(x + k, y + h), rmn, rmx); if (!r) { okr = false; break; } rmn = r[0]; rmx = r[1]; } if (!okr) break; mn = rmn; mx = rmx; h++; }
     let sum = 0, cnt = 0;
     for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) { const j = idx(xx, yy); usedG[j] = 1; if (segOf[j] === n && wet[j]) { sum += lv[j]; cnt++; } }
     quadsOut.push([X0 + x * CS, X0 + (x + w) * CS, Y0 + y * CS, Y0 + (y + h) * CS, Math.round((sum / cnt - 0.08) * 100) / 100, n + 1]);
