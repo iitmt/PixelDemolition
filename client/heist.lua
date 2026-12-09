@@ -575,7 +575,8 @@ RegisterNetEvent('pbr:wiresStart', function(id, spot, colors, cutTime, countdown
     wires.locked = true
     wires.id, wires.spot, wires.c = id, spot, c
     wires.cut, wires.hover, wires.result = {}, 0, nil
-    wires.deadline = GetGameTimer() + (tonumber(cutTime) or H.cutTime) * 1000
+    local ct = tonumber(cutTime) or H.cutTime or 0
+    wires.deadline = ct > 0 and (GetGameTimer() + ct * 1000) or nil
     startWireCam(c)
     Wait(H.defuseCam.ease)
     if not wires.open then return end

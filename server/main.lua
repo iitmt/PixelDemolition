@@ -371,7 +371,7 @@ RegisterNetEvent('pbr:cutWire', function(id, spot, wire)
     local s = bridges[id]
     if not s or s.active or not s.charges[spot] then return end
     local c = s.charges[spot]
-    local late = GetGameTimer() - h.started > (H.cutTime + 3) * 1000
+    local late = (H.cutTime or 0) > 0 and GetGameTimer() - h.started > (H.cutTime + 3) * 1000
     if wire and wire == c.wire and not late then
         if GetGameTimer() - h.started < 1500 then return end
         s.charges[spot] = nil

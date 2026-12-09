@@ -31,7 +31,7 @@ Bridge and tower demolition for FiveM (QBCore). Players plant C4 charges, detona
    - **Terminal**: type `scan`, `connect <id>`, `status`, then `detonate` and `CONFIRM`. A countdown starts with blinking lights and beeps. `help` lists every command.
    - **Guide**: explains the steps and every command.
    - **Shut down** (desktop icon, Start menu or the `shutdown` command) turns the laptop off and puts it away. **Esc** also puts it away.
-4. Anyone with a `bolt_cutter` can hold **E** on a charge. The camera zooms onto the bomb and you click a wire on it. The right wire removes the charge and aborts the countdown; a wrong wire (or running out of time) sets off every charge and brings the bridge down.
+4. Anyone with a `bolt_cutter` can hold **E** on a charge. The camera zooms onto the bomb and you click a wire on it. The right wire removes the charge and aborts the countdown; a wrong wire sets off every charge. There is no cut timer (`cutTime = 0`); the display keeps showing the fuse and brings the bridge down.
 
 ## Police barriers
 Only police (jobs in `Config.Barrier.jobs`, or any job of type `leo`) can use `police_barrier`. Using it opens a placement view with a see-through preview:
