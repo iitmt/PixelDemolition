@@ -67,16 +67,6 @@ local function reservoirLevel(st, t)
     return R.level - (R.level - R.dry) * smooth(p)
 end
 
-local function loadModel(name)
-    local hash = GetHashKey(name)
-    if not IsModelInCdimage(hash) then return nil end
-    RequestModel(hash)
-    local t = GetGameTimer() + 8000
-    while not HasModelLoaded(hash) and GetGameTimer() < t do Wait(0) end
-    if not HasModelLoaded(hash) then return nil end
-    return hash
-end
-
 local function findQuads(st)
     local calls = 0
     local function at(x, y)
@@ -176,8 +166,8 @@ local function updateWater(st, t, segState)
         local list = st.qidx[i]
         if list then
             local s = segState[q[6]]
-            local lvl = s and (q[5] - s.hide * (1.0 - s.a) + s.surge) or (q[5] - 40.0)
-            if s and s.a <= 0.002 then lvl = q[5] - 40.0 end
+            local lvl = q[7]
+            if s and s.a > 0.002 then lvl = q[7] + (q[5] - q[7]) * s.a + s.surge end
             for _, w in ipairs(list) do setQuad(st, w, w, lvl) end
         end
     end
@@ -187,74 +177,13 @@ local function updateWater(st, t, segState)
     end
 end
 
-local function spawnSegments(st)
-    if st.ents or st.spawning then return end
-    st.spawning = true
-    local ents = {}
-    for i, seg in ipairs(st.data.segments) do
-        local hash = loadModel(seg.model)
-        if hash then
-            local e = CreateObjectNoOffset(hash, seg.pos.x, seg.pos.y, seg.pos.z - seg.hide, false, false, false)
-            if e ~= 0 then
-                SetEntityCollision(e, false, false)
-                FreezeEntityPosition(e, true)
-                SetEntityVisible(e, false, false)
-                SetEntityLodDist(e, 1500)
-                ents[i] = e
-            end
-            SetModelAsNoLongerNeeded(hash)
-        elseif not st.warned then
-            print(('^3[PixelDemolition] flood model %s not found^7'):format(seg.model))
-            st.warned = true
-        end
-    end
-    st.spawning = false
-    if not st.active then
-        for _, e in pairs(ents) do if DoesEntityExist(e) then DeleteObject(e) end end
-        return
-    end
-    st.ents = ents
-    st.lastZ = {}
-    st.vis = {}
-end
-
-local function despawnSegments(st)
-    if not st.ents then return end
-    for _, e in pairs(st.ents) do
-        if DoesEntityExist(e) then DeleteObject(e) end
-    end
-    st.ents = nil
-    st.lastZ = nil
-    st.vis = nil
-end
-
 local function segStates(st, t)
     local out = {}
     for i, seg in ipairs(st.data.segments) do
         local a, surge = segAmount(t, seg)
-        out[i] = { a = a, surge = surge, hide = seg.hide }
+        out[i] = { a = a, surge = surge }
     end
     return out
-end
-
-local function updateSegments(st, segState)
-    if not st.ents then return end
-    for i, seg in ipairs(st.data.segments) do
-        local e = st.ents[i]
-        if e and DoesEntityExist(e) then
-            local s = segState[i]
-            local z = seg.pos.z - seg.hide * (1.0 - s.a) + s.surge
-            local vis = s.a > 0.002
-            if st.lastZ[i] == nil or math.abs(st.lastZ[i] - z) > 0.004 then
-                SetEntityCoordsNoOffset(e, seg.pos.x, seg.pos.y, z, false, false, false)
-                st.lastZ[i] = z
-            end
-            if vis ~= st.vis[i] then
-                SetEntityVisible(e, vis, false)
-                st.vis[i] = vis
-            end
-        end
-    end
 end
 
 local function segmentAt(st, x, y)
@@ -392,7 +321,6 @@ function Flood.Stop(id)
     if not st then return end
     st.active = false
     stopJets(st)
-    despawnSegments(st)
     if loadedFor == id then unloadWater() end
     SendNUIMessage({ action = 'rush', vol = 0.0 })
 end
@@ -420,15 +348,12 @@ CreateThread(function()
                 if loadWater(st) then updateWater(st, t, segState) end
                 if t < st.finish and near then
                     sleep = 0
-                    if not st.ents and not st.spawning then CreateThread(function() spawnSegments(st) end) end
-                    updateSegments(st, segState)
                     pushAll(st, t, segState)
                     if t < FL.jetTime then startJets(st) else stopJets(st) end
                     splashes(st, t, pc)
                     anyRush = math.max(anyRush, rushVolume(st, t, pc, segState))
                 else
                     stopJets(st)
-                    despawnSegments(st)
                     if t < st.finish then sleep = math.min(sleep, 250) end
                 end
             end
