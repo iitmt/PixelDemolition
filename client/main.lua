@@ -680,7 +680,7 @@ local function createBridge(def, data)
                 if s then S.fires[#S.fires + 1] = s end
                 local b = loopFx('bigFire', x, y, z - 0.5, 0.8)
                 if b then S.fires[#S.fires + 1] = b end
-            elseif def.kind == 'tower' then
+            elseif def.kind == 'tower' or def.kind == 'roof' then
                 local a = loopFx('bigFire', x, y, z, 1.0)
                 if a then S.fires[#S.fires + 1] = a end
                 local h = loopFx('fire', x, y, z + 0.4, 0.8)
@@ -710,8 +710,26 @@ local function createBridge(def, data)
         S.iplOn = on
     end
 
+    local function shatterRoof()
+        local c = BridgeCenter(def)
+        local R = def.glassRadius
+        CreateThread(function()
+            for i = 1, def.glassCount do
+                local a = math.random() * math.pi * 2.0
+                local d = R * (0.3 + math.random() * 0.7)
+                local x, y, z = c.x + math.cos(a) * d, c.y + math.sin(a) * d, c.z + 0.5 + math.random() * 3.0
+                fx('glass', x, y, z, 1.0 + math.random())
+                if i % 2 == 0 then fx('debris', x, y, z, 1.6) end
+                if i % 3 == 0 then fx('concrete', x, y, z, 1.4) end
+                PlaySoundFromCoord(-1, 'Glass_Smash', x, y, z, 0, false, 0, false)
+                Wait(25 + math.random(0, 70))
+            end
+        end)
+    end
+
     local function shatter()
         local hole = data.hole
+        if not hole and def.glassCount and def.glassRadius then return shatterRoof() end
         if not hole or not def.glassCount then return end
         local hx, hy, hz = O.x + hole.center.x, O.y + hole.center.y, O.z + hole.center.z
         local nx, ny = hole.normal.x, hole.normal.y
@@ -734,7 +752,7 @@ local function createBridge(def, data)
         if silent then return end
         local x, y, z = toWorldST(c.s, c.t, c.z)
         local E = Config.Explosion
-        local spread = def.kind == 'tower' and 4.0 or 8.0
+        local spread = (def.kind == 'tower' and 4.0) or (def.kind == 'roof' and 6.0) or 8.0
         for k = 1, (S.fxHost and E.perCharge or 0) do
             local kind = E.types[((i + k) % #E.types) + 1]
             AddExplosion(x + (math.random() - 0.5) * spread, y + (math.random() - 0.5) * spread, z + (math.random() - 0.2) * 4.0, kind, E.damage, true, false, E.shake)
@@ -802,7 +820,6 @@ local function createBridge(def, data)
         setIpl(false)
         stopShake()
         despawnDeck()
-        if def.kind == 'dam' and Flood then Flood.Stop(def.id) end
         if S.near then CreateThread(spawnDeck) end
     end
 
@@ -813,7 +830,6 @@ local function createBridge(def, data)
         S.localStart = GetGameTimer() - elapsedMs
         S.active = true
         build(seed)
-        if def.kind == 'dam' and Flood then Flood.Start(def.id, S.localStart) end
         local t = now()
         if t > 0.0 then
             for i, c in ipairs(def.charges) do
@@ -1000,7 +1016,7 @@ end, false)
 
 RegisterCommand('bridgescan', function(_, args)
     local b = Bridges[args[1] or '']
-    if not b or b.def.kind == 'tower' then print('usage: bridgescan <bridge id>') return end
+    if not b or b.def.kind == 'tower' or b.def.kind == 'roof' then print('usage: bridgescan <bridge id>') return end
     local def = b.def
     local rows = {}
     local W = (def.roads and def.roads.width or 30.0) * 0.5
