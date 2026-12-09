@@ -82,7 +82,7 @@ const wq = baseXml.slice(0, baseXml.indexOf("</WaterQuads>"));
 const orig = [...wq.matchAll(/<minX value="([-\d.]+)" \/>\s*<maxX value="([-\d.]+)" \/>\s*<minY value="([-\d.]+)" \/>\s*<maxY value="([-\d.]+)" \/>/g)].map(m => m.slice(1, 5).map(Number));
 const hitsOrig = (x0, x1, y0, y1) => orig.some(o => x0 < o[1] && x1 > o[0] && y0 < o[3] && y1 > o[2]);
 const quadsOut = [];
-const fogSrc ="C:/Users/tamim/Desktop/PixelRp/dev/PixelBridgeBreak-build/dam/river/xml/ch3_08_weir_01/rsn_sl_fog_stream01.dds";
+const fogSrc ="C:/Users/tamim/Desktop/PixelRp/dev/PixelBridgeBreak-build/dam/river/pbr_flood_fog.dds";
 const f6 = v => (Math.round(v * 10000) / 10000).toString();
 const arch = [], lua = [];
 const keys = Object.keys(segs).map(Number).sort((a, b) => a - b);
@@ -132,7 +132,7 @@ keys.forEach((k, n) => {
  <ShaderGroup>
   <TextureDictionary>
    <Item>
-    <Name>rsn_sl_fog_stream01</Name>
+    <Name>pbr_flood_fog</Name>
     <Unk32 value="128" />
     <Usage>WATERFOG</Usage>
     <UsageFlags>Y4, UNK24</UsageFlags>
@@ -141,7 +141,7 @@ keys.forEach((k, n) => {
     <Height value="4" />
     <MipLevels value="1" />
     <Format>D3DFMT_DXT1</Format>
-    <FileName>rsn_sl_fog_stream01.dds</FileName>
+    <FileName>pbr_flood_fog.dds</FileName>
    </Item>
    <Item>
     <Name>pbr_flood_flow</Name>
@@ -166,7 +166,7 @@ keys.forEach((k, n) => {
       <Name>pbr_flood_flow</Name>
      </Item>
      <Item name="FogSampler" type="Texture">
-      <Name>rsn_sl_fog_stream01</Name>
+      <Name>pbr_flood_fog</Name>
      </Item>
      <Item name="SpecularFalloff" type="Vector" x="1500" y="0" z="0" w="0" />
      <Item name="SpecularIntensity" type="Vector" x="4.2" y="0" z="0" w="0" />
@@ -216,7 +216,7 @@ ${ilines.join("\n")}
   fs.writeFileSync(`${B}/${name}.ydr.xml`, xml);
   fs.mkdirSync(`${B}/${name}`, { recursive: true });
   fs.writeFileSync(`${B}/${name}/pbr_flood_flow.dds`, dds);
-  fs.copyFileSync(fogSrc, `${B}/${name}/rsn_sl_fog_stream01.dds`);
+  fs.copyFileSync(fogSrc, `${B}/${name}/pbr_flood_fog.dds`);
   arch.push(`  <Item type="CBaseArchetypeDef"><lodDist value="1500" /><flags value="0" /><specialAttribute value="0" /><bbMin x="${f6(-hx)}" y="${f6(-hy)}" z="${f6(-hz)}" /><bbMax x="${f6(hx)}" y="${f6(hy)}" z="${f6(hz)}" /><bsCentre x="0" y="0" z="0" /><bsRadius value="${f6(r)}" /><hdTextureDist value="150" /><name>${name}</name><textureDictionary /><clipDictionary /><drawableDictionary /><physicsDictionary /><assetType>ASSET_TYPE_DRAWABLE</assetType><assetName>${name}</assetName><extensions /></Item>`);
   const hide = Math.max(2.0, zmax - hmin + 1.5);
   const TOL = 2.5;
